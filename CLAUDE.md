@@ -36,7 +36,7 @@
 
 ## ディレクトリ
 - `prompts/`：システムプロンプト（common.md＝共通、モード別、summary.md＝記録用）。Worker がデプロイ時に同梱する
-- 写真で質問は入り口1つ（`photo` モード）。AIが写真から教科を判断し `[[subject:kokugo|sansu|rika|shakai]]` タグを返す。教科別ガイド（国語記述・場合の数・天体・地理）は `prompts/photo.md` と一緒に渡す
+- 写真で質問は入り口1つ（`photo` モード）。教科はホームか写真の画面で選べる（選んだら「【教科：〇〇】」を最初のメッセージに入れる）。選ばなければAIが写真から教科を判断し `[[subject:kokugo|sansu|rika|shakai]]` タグを返す。教科別ガイド（国語記述・場合の数・天体・地理）は `prompts/photo.md` と一緒に渡す
 - 履歴は教科（`subject`）ごと。写真の学習も、すぐできるの結果も、教科のふりかえりに入る
 - `worker/`：Cloudflare Worker（`/api/chat` ストリーミング、`/api/summary` 記録作成、`/api/quiz` 地理クイズカード作成）
 - `web/`：PWA（ビルドなしの素のJS）。`web/sims/` は天体シミュレーター、`web/quiz.js` は地理クイズ、`web/history.js` はふりかえり

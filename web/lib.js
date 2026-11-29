@@ -401,6 +401,7 @@ export async function startSession({ subject = null, apiMode = "photo", problem 
   if (seedText) {
     content.push({ type: "text", text: seedText });
   } else {
+    if (subject) content.push({ type: "text", text: `【教科：${subjectLabel(subject)}】（子どもが選んだ教科）` });
     content.push({ type: "text", text: "【塾の問題の写真】" });
     for (const p of problem) content.push({ type: "image", source: { type: "base64", ...p } });
     if (answer.length) {

@@ -43,9 +43,13 @@ async function viewHome() {
       h("div", { class: "logo" }, "かてきょ"),
       h("button", { class: "btn small plain", onclick: pickTheme }, "🎨 テーマ")),
     resumeBanner(current, viewHome),
-    h("button", { class: "photo-entry", onclick: startPhoto },
-      h("span", { class: "emoji" }, "📷"),
-      h("span", {}, h("b", {}, "写真で問題を聞く"), h("span", { class: "desc" }, "国語・算数・理科・社会、どの問題でもOK"))),
+    h("div", { class: "photo-box" },
+      h("button", { class: "photo-entry", onclick: () => startPhoto() },
+        h("span", { class: "emoji" }, "📷"),
+        h("span", {}, h("b", {}, "写真で問題を聞く"), h("span", { class: "desc" }, "国語・算数・理科・社会、どの問題でもOK"))),
+      h("div", { class: "photo-subjects" },
+        h("span", { class: "muted" }, "教科を選んで始める："),
+        SUBJECT_KEYS.map((k) => h("button", { class: `subject-chip ${SUBJECTS[k].cls}`, onclick: () => startPhoto(k) }, `${SUBJECTS[k].emoji} ${SUBJECTS[k].label}`)))),
     h("h2", { class: "section-title" }, "すぐできる（写真なし）"),
     h("div", { class: "tool-grid" }, TOOLS.map(toolTile)),
     h("h2", { class: "section-title" }, "ふりかえり（教科ごと）"),
@@ -63,11 +67,12 @@ async function viewHome() {
   ));
 }
 
-async function startPhoto() {
+// subject：ホームで教科を選んだとき（選ばなければ写真の画面で選ぶか、AIにおまかせ）
+async function startPhoto(subject = null) {
   const current = await idb.get("current");
   if (current && !(await confirmDialog("とちゅうの学習があるよ。新しく始める？", "新しく始める", "とちゅうの学習は、そこまで「ふりかえり」に記録されるよ"))) return;
   await closeCurrentSession();
-  go("#setup");
+  go(subject ? `#setup/${subject}` : "#setup");
 }
 
 // ============ 応援テーマ ============
@@ -108,8 +113,9 @@ async function viewSubject(key) {
 
 // ============ 画面：写真の準備 ============
 
-function viewSetup() {
+function viewSetup(initialSubject = null) {
   const photos = { problem: [], answer: [] };
+  let subject = SUBJECTS[initialSubject] ? initialSubject : null; // null＝AIにおまかせ
   let busy = 0;
   const startBtn = h("button", { class: "btn wide", disabled: true, onclick: start }, "はじめる");
   const onChange = (d) => {
@@ -118,16 +124,27 @@ function viewSetup() {
     startBtn.textContent = busy > 0 ? "写真を準備中…" : "はじめる";
   };
 
+  const picker = h("div", { class: "seg subject-seg" });
+  const hint = h("div", { class: "muted" });
+  const drawPicker = () => {
+    picker.replaceChildren(
+      ...SUBJECT_KEYS.map((k) => h("button", { class: subject === k ? "on" : "", onclick: () => { subject = subject === k ? null : k; drawPicker(); } }, `${SUBJECTS[k].emoji} ${SUBJECTS[k].label}`)),
+      h("button", { class: subject === null ? "on" : "", onclick: () => { subject = null; drawPicker(); } }, "🤖 おまかせ"));
+    hint.textContent = subject ? `${SUBJECTS[subject].label}の問題として教えるよ。` : "選ばなければ、写真を見て先生が教科を判断するよ。";
+  };
+  drawPicker();
+
   async function start() {
     startBtn.disabled = true;
-    await startSession({ apiMode: "photo", problem: photos.problem, answer: photos.answer });
+    await startSession({ subject, apiMode: "photo", problem: photos.problem, answer: photos.answer });
     go("#chat");
   }
 
   $app.replaceChildren(
     topbar("📷 写真で問題を聞く", "#"),
     h("div", { class: "page" },
-      photoSection(photos.problem, "① 問題の写真", "どの教科でもOK。問題文・図・表がわかるように撮ってね（何まいでもOK）", onChange),
+      h("div", { class: "photo-section" }, h("h3", {}, "教科"), picker, hint),
+      photoSection(photos.problem, "① 問題の写真", "問題文・図・表がわかるように撮ってね（何まいでもOK）", onChange),
       photoSection(photos.answer, "② 答えの写真（あれば）", "塾の模範解答。きみには見せずに、先生が答え合わせに使うよ", onChange),
       h("div", { class: "start-area" }, startBtn)),
   );
@@ -313,7 +330,7 @@ function route() {
   window.scrollTo(0, 0);
   const hash = location.hash || "#";
   if (hash.startsWith("#subject/")) return viewSubject(hash.slice(9));
-  if (hash === "#setup" || hash.startsWith("#setup/")) return viewSetup();
+  if (hash === "#setup" || hash.startsWith("#setup/")) return viewSetup(hash.slice(7) || null);
   if (hash.startsWith("#history/")) return viewHistory(decodeURIComponent(hash.slice(9)));
   if (hash === "#chat") return viewChat();
   if (hash === "#records") return viewRecords();
