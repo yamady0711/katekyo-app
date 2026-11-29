@@ -1,6 +1,6 @@
 import { SIMS } from "./sims/index.js";
 import {
-  SUBJECTS, SUBJECT_KEYS, subjectOf, subjectLabel, apiModeOf, idb, h, parseReply, renderText, fmtDate, shrinkImage, imgSrc, streamChat,
+  APP_VERSION, SUBJECTS, SUBJECT_KEYS, subjectOf, subjectLabel, apiModeOf, idb, h, parseReply, renderText, fmtDate, shrinkImage, imgSrc, streamChat,
   $app, $overlay, closeOverlay, confirmDialog, openSim, setRouter, go, topbar, busyDialog, nav, isStale,
   getRecords, upsertRecord, startSession, photoSection, saveSessionProgress, summarizeSession, closeCurrentSession,
 } from "./lib.js";
@@ -349,6 +349,37 @@ setRouter(route);
 window.addEventListener("hashchange", route);
 route();
 
-if ("serviceWorker" in navigator && location.protocol === "https:") {
-  navigator.serviceWorker.register("sw.js").catch(() => {});
+// ============ 更新の確認 ============
+// iPhoneのホーム画面アプリは、開き直しても前の画面のまま再開することが多い。
+// アプリが前面に戻るたびにサーバーのバージョンを確かめ、新しければ「更新」ボタンを出す。
+
+async function checkUpdate() {
+  try {
+    const res = await fetch(`version.json?t=${Date.now()}`, { cache: "no-store" });
+    const { version } = await res.json();
+    if (version && version !== APP_VERSION) showUpdateBar();
+  } catch {}
 }
+
+function showUpdateBar() {
+  if (document.querySelector(".update-bar")) return;
+  document.body.append(h("div", { class: "update-bar" },
+    h("span", {}, "新しいバージョンがあります"),
+    h("button", { class: "btn small", onclick: updateNow }, "更新する")));
+}
+
+async function updateNow() {
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    await reg?.update();
+    const keys = await caches.keys();
+    await Promise.all(keys.map((k) => caches.delete(k)));
+  } catch {}
+  location.reload();
+}
+
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => {});
+}
+checkUpdate();
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkUpdate(); });
