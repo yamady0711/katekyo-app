@@ -1,6 +1,6 @@
 // すぐできるツール（写真なし）：国語ことばクイズ・算数れんしゅう・理科（天体の図・クイズ）・社会クイズ
 import { LS, lsGet, lsSet, h, $app, go, topbar, confirmDialog, newId, openSim } from "./lib.js";
-import { SIMS } from "./sims/index.js";
+import { SIMS, SIM_SUBJECT } from "./sims/index.js";
 import { dueCount } from "./quiz.js";
 import { runQuiz, showQuizResult, saveQuizRecord } from "./quiz.js";
 import { cheer } from "./themes.js";
@@ -10,6 +10,13 @@ import { makeProblem, SANSU_GROUPS } from "./data/tokushu.js";
 import { RIKA, RIKA_CATS } from "./data/rika.js";
 
 const QUIZ_SIZE = 10;
+// 答えの比べ方（小数は小数第2位までで比べる）
+const same = (v, ans) => v != null && Math.abs(Math.round(v * 100) / 100 - ans) < 1e-6;
+// 教科ごとの動かせる図の一覧
+const simList = (subject, title) => h("div", { class: "actions" },
+  h("h2", { style: "margin-top:0" }, title),
+  ...Object.entries(SIMS).filter(([key]) => SIM_SUBJECT[key] === subject).map(([key, sim]) => h("button", { class: "link-row", onclick: () => openSim(key) },
+    h("span", { class: "emoji" }, sim.emoji), h("span", {}, h("b", {}, sim.title), h("span", { class: "muted" }, sim.desc)))));
 const DRILL_SIZE = 5;
 
 function shuffle(a) {
@@ -91,11 +98,7 @@ export function viewShakaiQuiz() {
 }
 
 export function viewRika() {
-  const extra = h("div", { class: "actions" },
-    h("h2", { style: "margin-top:0" }, "天体の図（月・太陽・星）"),
-    ...Object.entries(SIMS).map(([key, sim]) => h("button", { class: "link-row", onclick: () => openSim(key) },
-      h("span", { class: "emoji" }, sim.emoji), h("span", {}, h("b", {}, sim.title), h("span", { class: "muted" }, sim.desc)))));
-  quizMenu({ title: "理科", emoji: "🔬", bank: RIKA, cats: RIKA_CATS, subject: "rika", label: "理科クイズ", hash: "#tool/rika", extra });
+  quizMenu({ title: "理科", emoji: "🔬", bank: RIKA, cats: RIKA_CATS, subject: "rika", label: "理科クイズ", hash: "#tool/rika", extra: simList("rika", "天体の図（月・太陽・星）") });
 }
 
 // ============ 算数れんしゅう（特殊算・場合の数・規則性） ============
@@ -104,6 +107,8 @@ export function viewSansu() {
   $app.replaceChildren(
     topbar("🧮 算数れんしゅう", "#"),
     h("div", { class: "page" },
+      simList("sansu", "図形の図（動かせる）"),
+      h("h2", {}, "れんしゅう問題"),
       h("p", { class: "muted" }, `1回${DRILL_SIZE}問。数字は毎回かわるよ。こまったら「ヒント」をおしてね。`),
       ...SANSU_GROUPS.map(([g, gName, types]) => h("div", { class: "drill-group" },
         h("h2", {}, gName),
@@ -137,7 +142,8 @@ function drill(type, typeName, groupName = "特殊算") {
     let hintsShown = 0, done = false;
     const hintBox = h("div", { class: "hints" });
     const feedback = h("div");
-    const input = h("input", { type: "text", inputmode: "numeric", pattern: "[0-9]*", class: "num-input", placeholder: "答え", autocomplete: "off",
+    // 小数の答え（おうぎ形など）のときは、小数点が打てるキーボードにする
+    const input = h("input", { type: "text", inputmode: p.decimal ? "decimal" : "numeric", pattern: p.decimal ? null : "[0-9]*", class: "num-input", placeholder: "答え", autocomplete: "off",
       onkeydown: (e) => { if (e.key === "Enter") check(); } });
     const checkBtn = h("button", { class: "btn", onclick: check }, "答える");
     const hintBtn = h("button", { class: "btn small ghost", onclick: showHint }, "💡 ヒント");
@@ -154,7 +160,7 @@ function drill(type, typeName, groupName = "特殊算") {
       if (done) return;
       const v = Number(String(input.value).replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/[^0-9.]/g, ""));
       if (!input.value.trim() || Number.isNaN(v)) { input.focus(); return; }
-      if (v === p.answer) finishProblem(v);
+      if (same(v, p.answer)) finishProblem(v);
       else {
         feedback.replaceChildren(h("div", { class: "feedback ng" }, h("div", {}, `${v}${p.unit}…ちがうみたい。ヒントも使ってね。`), h("div", { class: "cheer" }, cheer("wrong"))));
         if (!p.firstWrong) p.firstWrong = v;
@@ -163,15 +169,15 @@ function drill(type, typeName, groupName = "特殊算") {
 
     function finishProblem(v) {
       done = true;
-      const correct = v === p.answer && !p.firstWrong;
+      const correct = same(v, p.answer) && !p.firstWrong;
       results.push({ p, correct, chosen: p.firstWrong ?? v, hints: hintsShown });
       const w = wrongList(); // 1問ごとに「とちゅうまで」の記録を保存
       saveQuizRecord({ id: recId, subject: "sansu", unitLabel, askMode: "tool", startedAt, score: results.length - w.length, total: results.length, wrong: w, partial: true, plannedTotal: problems.length });
       [input, checkBtn, hintBtn, giveUpBtn].forEach((x) => (x.disabled = true));
       feedback.replaceChildren(
-        h("div", { class: `feedback ${v === p.answer ? "ok" : "ng"}` },
-          h("div", { class: "big" }, v === p.answer ? (correct ? `⭕ せいかい！ ${cheer("correct")}` : "⭕ せいかい！（2回目で）") : `答えは ${p.answer}${p.unit}`),
-          v === p.answer && correct ? null : h("div", { class: "cheer" }, cheer("wrong")),
+        h("div", { class: `feedback ${same(v, p.answer) ? "ok" : "ng"}` },
+          h("div", { class: "big" }, same(v, p.answer) ? (correct ? `⭕ せいかい！ ${cheer("correct")}` : "⭕ せいかい！（2回目で）") : `答えは ${p.answer}${p.unit}`),
+          same(v, p.answer) && correct ? null : h("div", { class: "cheer" }, cheer("wrong")),
           h("b", {}, "解き方"),
           h("ol", { class: "solution" }, p.solution.map((s) => h("li", {}, s)))),
         h("button", { class: "btn wide", onclick: next }, index + 1 < problems.length ? "つぎの問題" : "結果を見る"));

@@ -6,6 +6,7 @@ import commonPrompt from "../../prompts/common.md";
 import kokugoPrompt from "../../prompts/kokugo-kijutsu.md";
 import tentaiPrompt from "../../prompts/rika-tentai.md";
 import sansuPrompt from "../../prompts/sansu-baai.md";
+import zukeiPrompt from "../../prompts/sansu-zukei.md";
 import chiriPrompt from "../../prompts/chiri.md";
 import photoPrompt from "../../prompts/photo.md";
 import summaryPrompt from "../../prompts/summary.md";
@@ -38,6 +39,7 @@ const PHOTO_PROMPT = [
   photoPrompt,
   `## ◆国語の記述問題のとき\n\n${kokugoPrompt}`,
   `## ◆算数の場合の数・規則性の問題のとき\n\n${sansuPrompt}`,
+  `## ◆算数の図形・体積の問題のとき\n\n${zukeiPrompt}`,
   `## ◆理科の天体の問題のとき\n\n${tentaiPrompt}`,
   `## ◆社会の地理の問題のとき\n\n${chiriPrompt}`,
 ].join("\n\n");

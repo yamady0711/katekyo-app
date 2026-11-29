@@ -1,4 +1,4 @@
-import { SIMS } from "./sims/index.js";
+import { SIMS, SIM_SUBJECT } from "./sims/index.js";
 import {
   APP_VERSION, SUBJECTS, SUBJECT_KEYS, subjectOf, subjectLabel, apiModeOf, idb, h, parseReply, renderText, fmtDate, shrinkImage, imgSrc, streamChat,
   $app, $overlay, closeOverlay, confirmDialog, openSim, setRouter, go, topbar, busyDialog, nav, isStale,
@@ -13,7 +13,7 @@ import { THEMES, THEME_KEYS, currentThemeKey, themeSetting, setThemeSetting, che
 // 写真なしですぐできるツール（教科ごとに1つ）
 const TOOLS = [
   { hash: "#tool/kotoba", emoji: "🔤", name: "ことばクイズ", desc: "漢字・慣用句・ことわざ・四字熟語", cls: "kokugo", subject: "kokugo" },
-  { hash: "#tool/sansu", emoji: "🧮", name: "算数れんしゅう", desc: "特殊算・場合の数・規則性", cls: "sansu", subject: "sansu" },
+  { hash: "#tool/sansu", emoji: "🧮", name: "算数れんしゅう", desc: "特殊算・場合の数・規則性・図形", cls: "sansu", subject: "sansu" },
   { hash: "#tool/rika", emoji: "🔬", name: "理科", desc: "天体の図・物理・化学・生物・地学", cls: "tentai", subject: "rika" },
   { hash: "#tool/shakai", emoji: "🗺️", name: "社会クイズ", desc: "地理・歴史・公民・地理カード", cls: "chiri", subject: "shakai" },
 ];
@@ -314,8 +314,8 @@ async function viewChat() {
       h("button", { class: "btn wide", onclick: () => { const k = record?.subject ?? subjectOf(session); closeOverlay(); go(k ? `#subject/${k}` : "#"); } }, "OK")));
   }
 
-  const simBtn = h("button", { class: "btn small plain", onclick: pickSim, title: "天体の図" }, "🔭");
-  const updateSimBtn = () => { const k = subjectOf(session); simBtn.hidden = !!k && k !== "rika"; };
+  const simBtn = h("button", { class: "btn small plain", onclick: () => pickSim(subjectOf(session)), title: "動かせる図" }, "🔭 図");
+  const updateSimBtn = () => { const k = subjectOf(session); simBtn.hidden = !!k && k !== "rika" && k !== "sansu"; };
   updateSimBtn();
   const bar = topbar(titleOf(), () => go(backOf()),
     simBtn,
@@ -335,10 +335,12 @@ async function viewChat() {
   if (session.messages[session.messages.length - 1].role === "user") send();
 }
 
-function pickSim() {
+// subject がわかっていれば、その教科の図だけ出す
+function pickSim(subject = null) {
+  const list = Object.entries(SIMS).filter(([key]) => !subject || SIM_SUBJECT[key] === subject);
   $overlay.replaceChildren(h("div", { class: "dialog" },
     h("h3", {}, "どの図をひらく？"),
-    h("div", { class: "sim-list" }, Object.entries(SIMS).map(([key, s]) =>
+    h("div", { class: "sim-list" }, list.map(([key, s]) =>
       h("button", { class: "link-row", onclick: () => openSim(key) }, h("span", { class: "emoji" }, s.emoji), h("b", {}, s.title)))),
     h("button", { class: "btn plain wide", style: "margin-top:12px", onclick: closeOverlay }, "とじる")));
   $overlay.hidden = false;
