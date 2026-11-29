@@ -20,6 +20,25 @@ const TOOLS = [
 const toolTile = (t) => h("button", { class: `tool-tile ${t.cls}`, onclick: () => go(t.hash) },
   h("span", { class: "emoji" }, t.emoji), h("span", { class: "tile-subject" }, SUBJECTS[t.subject].label), h("b", {}, t.name), h("span", { class: "desc" }, t.desc));
 
+// 先生役のパパのアイコン（オリジナルのイラスト）
+const PAPA_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <circle cx="48" cy="48" r="46" fill="#dbe8ff"/>
+  <path d="M18 92 Q20 66 48 64 Q76 66 78 92 Z" fill="#2f6fdf"/>
+  <path d="M40 64 L48 76 L56 64 Z" fill="#fff"/><path d="M46 68 L50 68 L52 86 L48 90 L44 86 Z" fill="#d9534f"/>
+  <rect x="42" y="54" width="12" height="12" rx="4" fill="#f1c7a3"/>
+  <ellipse cx="48" cy="40" rx="20" ry="22" fill="#f6d3b3"/>
+  <ellipse cx="27.5" cy="42" rx="4" ry="6" fill="#f1c7a3"/><ellipse cx="68.5" cy="42" rx="4" ry="6" fill="#f1c7a3"/>
+  <path d="M27 36 Q26 16 48 15 Q70 16 69 36 Q66 26 56 24 Q50 29 38 26 Q30 28 27 36 Z" fill="#3b2f2a"/>
+  <path d="M30 30 Q29 34 29 38 L31 38 Q31 33 33 29 Z M66 30 Q67 34 67 38 L65 38 Q65 33 63 29 Z" fill="#8a7f78"/>
+  <circle cx="40" cy="41" r="6.5" fill="#fff" stroke="#333" stroke-width="2"/><circle cx="56" cy="41" r="6.5" fill="#fff" stroke="#333" stroke-width="2"/>
+  <path d="M46.5 41 H49.5" stroke="#333" stroke-width="2"/>
+  <circle cx="40" cy="42" r="2" fill="#333"/><circle cx="56" cy="42" r="2" fill="#333"/>
+  <path d="M35 32 Q40 30 44 32 M52 32 Q56 30 61 32" stroke="#3b2f2a" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <path d="M40 52 Q48 59 56 52" stroke="#a0522d" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <path d="M41 49 Q48 51 55 49" stroke="#6b4f3f" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <g transform="translate(72 58) rotate(30)"><rect x="-3" y="-16" width="6" height="26" rx="1" fill="#ffcc33"/><path d="M-3 10 L0 16 L3 10 Z" fill="#f1c7a3"/><rect x="-3" y="-19" width="6" height="4" fill="#ff8fa3"/></g>
+</svg>`;
+
 // ============ 画面：ホーム ============
 
 function resumeBanner(current, onDiscard) {
@@ -40,16 +59,19 @@ async function viewHome() {
   const unsorted = records.filter((r) => !subjectOf(r));
   $app.replaceChildren(h("div", { class: "page" },
     h("div", { class: "home-head" },
-      h("div", { class: "logo" }, "かてきょ"),
+      h("div", { class: "logo-wrap" },
+        h("img", { class: "papa-icon", alt: "先生役のパパ", src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(PAPA_SVG)}` }),
+        h("div", { class: "logo" }, "かてきょ")),
       h("button", { class: "btn small plain", onclick: pickTheme }, "🎨 テーマ")),
     resumeBanner(current, viewHome),
-    h("div", { class: "photo-box" },
-      h("button", { class: "photo-entry", onclick: () => startPhoto() },
+    h("div", { class: "photo-card" },
+      h("div", { class: "photo-card-head" },
         h("span", { class: "emoji" }, "📷"),
-        h("span", {}, h("b", {}, "写真で問題を聞く"), h("span", { class: "desc" }, "国語・算数・理科・社会、どの問題でもOK"))),
-      h("div", { class: "photo-subjects" },
-        h("span", { class: "muted" }, "教科を選んで始める："),
-        SUBJECT_KEYS.map((k) => h("button", { class: `subject-chip ${SUBJECTS[k].cls}`, onclick: () => startPhoto(k) }, `${SUBJECTS[k].emoji} ${SUBJECTS[k].label}`)))),
+        h("span", {}, h("b", {}, "写真で問題を聞く"), h("span", { class: "desc" }, "教科を選んでスタート。わからなければ「おまかせ」"))),
+      h("div", { class: "photo-card-buttons" },
+        SUBJECT_KEYS.map((k) => h("button", { class: "photo-subject-btn", onclick: () => startPhoto(k) },
+          h("span", { class: "emoji" }, SUBJECTS[k].emoji), SUBJECTS[k].label)),
+        h("button", { class: "photo-subject-btn omakase", onclick: () => startPhoto() }, h("span", { class: "emoji" }, "🤖"), "おまかせ"))),
     h("h2", { class: "section-title" }, "すぐできる（写真なし）"),
     h("div", { class: "tool-grid" }, TOOLS.map(toolTile)),
     h("h2", { class: "section-title" }, "ふりかえり（教科ごと）"),
