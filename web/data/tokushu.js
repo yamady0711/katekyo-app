@@ -1,4 +1,4 @@
-// 算数：特殊算・場合の数・規則性の練習問題を、数字を変えて自動でつくる
+// 算数：特殊算・場合の数・規則性・図形の練習問題を、数字を変えて自動でつくる
 // 答えはプログラムで計算する（AIは計算をまちがえることがあるため）
 // 解き方は中学受験の方法（面積図・線分図・表）。方程式は使わない
 
@@ -406,12 +406,207 @@ const KISOKU = {
   },
 };
 
+// ============ 図形 ============
+
+export const ZUKEI_TYPES = [
+  ["menseki", "面積（三角形・台形など）"],
+  ["ougi", "おうぎ形"],
+  ["taiseki", "体積・容積"],
+  ["hyomen", "表面積"],
+  ["kakudo", "角度"],
+];
+
+const r2 = (v) => Math.round(v * 100) / 100;
+const fmt2 = (v) => String(r2(v));
+
+// 平面図形の図（SVG）。pts は cm 単位、labels は [x, y, 文字]
+function planeSvg(pts, labels = [], extra = "") {
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  const k = Math.min(220 / Math.max(1, maxX - minX), 130 / Math.max(1, maxY - minY));
+  const pad = 30, Wd = (maxX - minX) * k + pad * 2, Hd = (maxY - minY) * k + pad * 2;
+  const X = (x) => pad + (x - minX) * k, Y = (y) => pad + (maxY - y) * k;
+  const poly = pts.map(([x, y]) => `${X(x).toFixed(1)},${Y(y).toFixed(1)}`).join(" ");
+  const lab = labels.map(([x, y, t, c = "#1f2430"]) => `<text x="${X(x).toFixed(1)}" y="${Y(y).toFixed(1)}" font-size="13" font-weight="700" fill="${c}" text-anchor="middle" stroke="#fff" stroke-width="4" paint-order="stroke">${t}</text>`).join("");
+  const ex = extra.replace(/\{X:([\d.-]+)\}/g, (_, v) => X(+v).toFixed(1)).replace(/\{Y:([\d.-]+)\}/g, (_, v) => Y(+v).toFixed(1));
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${Wd.toFixed(0)} ${Hd.toFixed(0)}"><rect width="100%" height="100%" fill="#fff"/><polygon points="${poly}" fill="#cfe8ff" stroke="#333" stroke-width="2" stroke-linejoin="round"/>${ex}${lab}</svg>`;
+}
+
+function sectorSvg(r, deg) {
+  const R = 70, cx = 90, cy = 90, a = (deg * Math.PI) / 180;
+  const x2 = cx + R * Math.cos(a), y2 = cy - R * Math.sin(a);
+  const path = deg >= 360 ? `<circle cx="${cx}" cy="${cy}" r="${R}" fill="#ffd59a" stroke="#333" stroke-width="2"/>`
+    : `<path d="M ${cx} ${cy} L ${cx + R} ${cy} A ${R} ${R} 0 ${deg > 180 ? 1 : 0} 0 ${x2.toFixed(1)} ${y2.toFixed(1)} Z" fill="#ffd59a" stroke="#333" stroke-width="2"/>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 180"><rect width="100%" height="100%" fill="#fff"/>${path}
+    <text x="${cx + R / 2}" y="${cy + 18}" font-size="13" font-weight="700" text-anchor="middle">${r}cm</text>
+    <text x="${(cx + 30 * Math.cos(a / 2)).toFixed(1)}" y="${(cy - 30 * Math.sin(a / 2) + 5).toFixed(1)}" font-size="13" font-weight="700" fill="#2f6fdf" text-anchor="middle">${deg}°</text></svg>`;
+}
+
+// 直方体の見取図（斜めから見た図）
+function boxSvg(a, b, c, labels = true) {
+  const k = Math.min(150 / (b + a * 0.5), 110 / (c + a * 0.35)), dx = 0.5 * k, dy = 0.35 * k;
+  const ox = 20, oy = 20 + a * dy + c * k;
+  const P = (x, y, z) => [ox + x * k + y * dx, oy - z * k - y * dy];
+  const L = (p, q, dash = false) => `<line x1="${p[0].toFixed(1)}" y1="${p[1].toFixed(1)}" x2="${q[0].toFixed(1)}" y2="${q[1].toFixed(1)}" stroke="${dash ? "#999" : "#333"}" stroke-width="2" ${dash ? 'stroke-dasharray="4 4"' : ""}/>`;
+  const v = (x, y, z) => P(x * b, y * a, z * c);
+  const lines = [
+    L(v(0, 1, 0), v(1, 1, 0), true), L(v(0, 1, 0), v(0, 0, 0), true), L(v(0, 1, 0), v(0, 1, 1), true),
+    L(v(0, 0, 0), v(1, 0, 0)), L(v(1, 0, 0), v(1, 1, 0)), L(v(0, 0, 1), v(1, 0, 1)), L(v(1, 0, 1), v(1, 1, 1)), L(v(0, 1, 1), v(1, 1, 1)), L(v(0, 0, 1), v(0, 1, 1)),
+    L(v(0, 0, 0), v(0, 0, 1)), L(v(1, 0, 0), v(1, 0, 1)), L(v(1, 1, 0), v(1, 1, 1)),
+  ].join("");
+  const W = ox * 2 + b * k + a * dx + 30, H = oy + 30;
+  const T = (p, t, ddx = 0, ddy = 0) => `<text x="${(p[0] + ddx).toFixed(1)}" y="${(p[1] + ddy).toFixed(1)}" font-size="13" font-weight="700" text-anchor="middle" stroke="#fff" stroke-width="4" paint-order="stroke">${t}</text>`;
+  const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+  const lab = labels ? T(mid(v(0, 0, 0), v(1, 0, 0)), `${b}cm`, 0, 18) + T(mid(v(1, 0, 0), v(1, 1, 0)), `${a}cm`, 22, 6) + T(mid(v(1, 0, 0), v(1, 0, 1)), `${c}cm`, -22, 4) : "";
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}"><rect width="100%" height="100%" fill="#fff"/>
+    <polygon points="${[v(0, 0, 0), v(1, 0, 0), v(1, 0, 1), v(0, 0, 1)].map((p) => p.join(",")).join(" ")}" fill="#9fd3ff" fill-opacity=".6"/>
+    <polygon points="${[v(1, 0, 0), v(1, 1, 0), v(1, 1, 1), v(1, 0, 1)].map((p) => p.join(",")).join(" ")}" fill="#b8f0c0" fill-opacity=".6"/>
+    <polygon points="${[v(0, 0, 1), v(1, 0, 1), v(1, 1, 1), v(0, 1, 1)].map((p) => p.join(",")).join(" ")}" fill="#ffd59a" fill-opacity=".6"/>${lines}${lab}</svg>`;
+}
+
+const ZUKEI = {
+  menseki() {
+    const kind = pick(["tri", "para", "trap", "rhombus"]);
+    if (kind === "tri") {
+      let b, hh; do { b = ri(3, 14); hh = ri(2, 10); } while ((b * hh) % 2);
+      const s = ri(0, b);
+      return {
+        q: `図の三角形の面積は何cm²ですか。（底辺${b}cm、高さ${hh}cm）`, answer: (b * hh) / 2, unit: "cm²",
+        figure: planeSvg([[0, 0], [b, 0], [s, hh]], [[b / 2, -0.9, `${b}cm`], [s + 0.9, hh / 2, `${hh}cm`, "#d9534f"]], `<line x1="{X:${s}}" y1="{Y:0}" x2="{X:${s}}" y2="{Y:${hh}}" stroke="#d9534f" stroke-width="2" stroke-dasharray="5 4"/>`),
+        hints: ["三角形の面積は、何と何をかけて、いくつで割る？", "同じ三角形を2つ合わせると、どんな形になる？", `底辺×高さ÷2 だよ。`],
+        solution: [`三角形の面積＝底辺×高さ÷2`, `${b}×${hh}÷2＝${(b * hh) / 2}（cm²）`, "同じ三角形を2つ合わせると平行四辺形になるので、その半分（「面積のしくみ」の図で確かめよう）"],
+      };
+    }
+    if (kind === "para") {
+      const b = ri(3, 12), hh = ri(2, 9), s = ri(1, 4);
+      return {
+        q: `図の平行四辺形の面積は何cm²ですか。（底辺${b}cm、高さ${hh}cm）`, answer: b * hh, unit: "cm²",
+        figure: planeSvg([[0, 0], [b, 0], [b + s, hh], [s, hh]], [[b / 2, -0.9, `${b}cm`], [s + 0.9, hh / 2, `${hh}cm`, "#d9534f"]], `<line x1="{X:${s}}" y1="{Y:0}" x2="{X:${s}}" y2="{Y:${hh}}" stroke="#d9534f" stroke-width="2" stroke-dasharray="5 4"/>`),
+        hints: ["高さは、底辺に垂直な長さだよ。ななめの辺の長さではない。", "左はしの三角形を切って右に動かすと、どんな形になる？", "底辺×高さ だよ。"],
+        solution: [`平行四辺形の面積＝底辺×高さ`, `${b}×${hh}＝${b * hh}（cm²）`],
+      };
+    }
+    if (kind === "trap") {
+      let up, lo, hh; do { up = ri(2, 8); lo = ri(up + 1, 14); hh = ri(2, 9); } while (((up + lo) * hh) % 2);
+      const s = ri(0, lo - up);
+      return {
+        q: `図の台形の面積は何cm²ですか。（上底${up}cm、下底${lo}cm、高さ${hh}cm）`, answer: ((up + lo) * hh) / 2, unit: "cm²",
+        figure: planeSvg([[0, 0], [lo, 0], [s + up, hh], [s, hh]], [[lo / 2, -0.9, `${lo}cm`], [s + up / 2, hh + 0.6, `${up}cm`], [s + 0.9, hh / 2, `${hh}cm`, "#d9534f"]], `<line x1="{X:${s}}" y1="{Y:0}" x2="{X:${s}}" y2="{Y:${hh}}" stroke="#d9534f" stroke-width="2" stroke-dasharray="5 4"/>`),
+        hints: ["台形の面積の公式は？", "同じ台形をさかさにしてくっつけると、平行四辺形になるよ。その底辺は？", "（上底＋下底）×高さ÷2 だよ。"],
+        solution: [`台形の面積＝（上底＋下底）×高さ÷2`, `（${up}＋${lo}）×${hh}÷2＝${((up + lo) * hh) / 2}（cm²）`],
+      };
+    }
+    let d1, d2; do { d1 = ri(4, 14); d2 = ri(4, 14); } while ((d1 * d2) % 2);
+    return {
+      q: `対角線の長さが${d1}cmと${d2}cmのひし形の面積は何cm²ですか。`, answer: (d1 * d2) / 2, unit: "cm²",
+      figure: planeSvg([[d1 / 2, 0], [d1, d2 / 2], [d1 / 2, d2], [0, d2 / 2]], [[d1 / 2 + 1.4, d2 * 0.3, `${d2}cm`], [d1 * 0.3, d2 / 2 + 0.6, `${d1}cm`]], `<line x1="{X:0}" y1="{Y:${d2 / 2}}" x2="{X:${d1}}" y2="{Y:${d2 / 2}}" stroke="#d9534f" stroke-width="2" stroke-dasharray="5 4"/><line x1="{X:${d1 / 2}}" y1="{Y:0}" x2="{X:${d1 / 2}}" y2="{Y:${d2}}" stroke="#d9534f" stroke-width="2" stroke-dasharray="5 4"/>`),
+      hints: ["ひし形のまわりに、対角線の長さをたて・横とする長方形をかいてみよう。", "ひし形は、その長方形の何分の1？", "対角線×対角線÷2 だよ。"],
+      solution: ["ひし形の面積＝対角線×対角線÷2（まわりの長方形の半分）", `${d1}×${d2}÷2＝${(d1 * d2) / 2}（cm²）`],
+    };
+  },
+
+  ougi() {
+    const r = ri(2, 12), deg = pick([30, 45, 60, 90, 120, 135, 150, 180, 240, 270]);
+    const ask = pick(["area", "arc", "around"]);
+    const area = r2(r * r * 3.14 * deg / 360), arc = r2(r * 2 * 3.14 * deg / 360);
+    const g = (x, y) => (y ? g(y, x % y) : x), gg = g(deg, 360), frac = `${deg / gg}/${360 / gg}`;
+    const val = ask === "area" ? area : ask === "arc" ? arc : r2(arc + 2 * r);
+    return {
+      q: `半径${r}cm、中心角${deg}°のおうぎ形の${ask === "area" ? "面積は何cm²" : ask === "arc" ? "弧の長さは何cm" : "まわりの長さは何cm"}ですか。円周率は3.14とします。`,
+      answer: val, unit: ask === "area" ? "cm²" : "cm", decimal: true, figure: sectorSvg(r, deg),
+      hints: [
+        `中心角${deg}°は、円全体（360°）の何分の1？`,
+        ask === "area" ? `円全体の面積は 半径×半径×3.14。それの${frac}だね。` : `円全体の円周は 直径×3.14。それの${frac}だね。`,
+        ask === "around" ? "まわりの長さは、弧の長さに半径2本分をたすのを忘れずに。" : "3.14のかけ算は最後にまとめると計算が楽だよ。",
+      ],
+      solution: [
+        `${deg}/360＝${frac}（円の${frac}）`,
+        ask === "area" ? `面積：${r}×${r}×3.14×${frac}＝${fmt2(area)}（cm²）` : `弧の長さ：${r * 2}×3.14×${frac}＝${fmt2(arc)}（cm）`,
+        ...(ask === "around" ? [`まわりの長さ：${fmt2(arc)}＋${r}×2＝${fmt2(val)}（cm）`] : []),
+      ],
+    };
+  },
+
+  taiseki() {
+    const kind = pick(["box", "cube", "yoseki"]);
+    if (kind === "cube") {
+      const a = ri(2, 9);
+      return {
+        q: `1辺が${a}cmの立方体の体積は何cm³ですか。`, answer: a ** 3, unit: "cm³", figure: boxSvg(a, a, a),
+        hints: ["立方体は、たて・横・高さが全部同じ直方体だね。", "1cm³の積み木が、たて・横・高さに何個ずつ並ぶ？", "1辺×1辺×1辺 だよ。"],
+        solution: [`立方体の体積＝1辺×1辺×1辺`, `${a}×${a}×${a}＝${a ** 3}（cm³）`],
+      };
+    }
+    if (kind === "box") {
+      const a = ri(2, 9), b = ri(2, 12), c = ri(2, 9);
+      return {
+        q: `たて${a}cm、横${b}cm、高さ${c}cmの直方体の体積は何cm³ですか。`, answer: a * b * c, unit: "cm³", figure: boxSvg(a, b, c),
+        hints: ["1cm³の積み木で考えよう。1だん目には何個並ぶ？", `それが何だんある？`, "たて×横×高さ だよ。"],
+        solution: [`直方体の体積＝たて×横×高さ`, `${a}×${b}×${c}＝${a * b * c}（cm³）`],
+      };
+    }
+    const a = ri(6, 14), b = ri(6, 16), c = ri(5, 12);
+    const ia = a - 2, ib = b - 2, ic = c - 1;
+    return {
+      q: `厚さ1cmの板で、外のりが たて${a}cm、横${b}cm、深さ${c}cmのふたのない箱を作りました。この箱の容積は何cm³ですか。`,
+      answer: ia * ib * ic, unit: "cm³", figure: boxSvg(a, b, c),
+      hints: ["容積は、入れ物の内側（内のり）で考えるよ。", "たてと横は、両側の板の厚さをひくから2cmずつ短くなる。深さは？", "ふたがないので、深さは底の板1枚分だけ短くなるよ。"],
+      solution: [`内のりのたて：${a}−1×2＝${ia}（cm）`, `内のりの横：${b}−1×2＝${ib}（cm）`, `内のりの深さ：${c}−1＝${ic}（cm）（ふたがないので底だけ）`, `容積：${ia}×${ib}×${ic}＝${ia * ib * ic}（cm³）`],
+    };
+  },
+
+  hyomen() {
+    if (Math.random() < 0.3) {
+      const a = ri(2, 9);
+      return {
+        q: `1辺が${a}cmの立方体の表面積は何cm²ですか。`, answer: 6 * a * a, unit: "cm²", figure: boxSvg(a, a, a),
+        hints: ["表面積は、すべての面の面積の合計だよ。立方体の面はいくつある？", "1つの面は、1辺×1辺 の正方形。", "それが6面あるね。"],
+        solution: [`1つの面：${a}×${a}＝${a * a}（cm²）`, `6面分：${a * a}×6＝${6 * a * a}（cm²）`],
+      };
+    }
+    const a = ri(2, 9), b = ri(2, 12), c = ri(2, 9);
+    const s1 = a * b, s2 = b * c, s3 = c * a;
+    return {
+      q: `たて${a}cm、横${b}cm、高さ${c}cmの直方体の表面積は何cm²ですか。`, answer: 2 * (s1 + s2 + s3), unit: "cm²", figure: boxSvg(a, b, c),
+      hints: ["展開図をかいてみよう。同じ大きさの面が2つずつあるね。", "「たて×横」「横×高さ」「高さ×たて」の3種類の面がそれぞれ2つずつ。", "3種類の面積をたして、2倍しよう。"],
+      solution: [`たて×横：${a}×${b}＝${s1}`, `横×高さ：${b}×${c}＝${s2}`, `高さ×たて：${c}×${a}＝${s3}`, `（${s1}＋${s2}＋${s3}）×2＝${2 * (s1 + s2 + s3)}（cm²）`],
+    };
+  },
+
+  kakudo() {
+    const kind = pick(["tri", "sum", "regular"]);
+    if (kind === "tri") {
+      const A = ri(25, 100), B = ri(20, 155 - A), C = 180 - A - B;
+      return {
+        q: `三角形の2つの角が${A}°と${B}°のとき、残りの角は何度ですか。`, answer: C, unit: "°",
+        hints: ["三角形の3つの角をたすと、何度になる？", "180°から、わかっている2つの角をひこう。", `180−${A}−${B} を計算しよう。`],
+        solution: ["三角形の3つの角の和は180°", `180−（${A}＋${B}）＝${C}（°）`],
+      };
+    }
+    if (kind === "sum") {
+      const n = ri(5, 12);
+      return {
+        q: `${n}角形の内角（内側の角）の和は何度ですか。`, answer: 180 * (n - 2), unit: "°",
+        hints: ["1つの頂点から対角線を引くと、三角形がいくつできる？", `${n}角形なら、三角形は ${n}−2 個できるよ。`, "三角形1つの角の和は180°。"],
+        solution: [`1つの頂点から対角線を引くと、三角形が ${n}−2＝${n - 2}（個）できる`, `180×${n - 2}＝${180 * (n - 2)}（°）`],
+      };
+    }
+    const n = pick([5, 6, 8, 9, 10, 12]);
+    return {
+      q: `正${n}角形の1つの内角は何度ですか。`, answer: (180 * (n - 2)) / n, unit: "°",
+      hints: [`まず、${n}角形の内角の和を求めよう。`, `内角の和は 180×（${n}−2）。`, `正${n}角形は角が全部同じ大きさだから、${n}で割ろう。`],
+      solution: [`内角の和：180×（${n}−2）＝${180 * (n - 2)}（°）`, `1つの内角：${180 * (n - 2)}÷${n}＝${(180 * (n - 2)) / n}（°）`],
+    };
+  },
+};
+
 // ============ 問題をつくる ============
 
 export const SANSU_GROUPS = [
   ["tokushu", "特殊算", TOKUSHU_TYPES, GEN],
   ["baai", "場合の数", BAAI_TYPES, BAAI],
   ["kisoku", "規則性", KISOKU_TYPES, KISOKU],
+  ["zukei", "図形", ZUKEI_TYPES, ZUKEI],
 ];
 
 // type："tsurukame" などの種類、または "mix:tokushu" のようにグループ内でまぜる
