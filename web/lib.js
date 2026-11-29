@@ -3,6 +3,9 @@ import { WORKER_URL } from "./config.js";
 import { SIMS } from "./sims/index.js";
 import { currentThemeKey } from "./themes.js";
 
+// アプリのバージョン。更新したら sw.js の VERSION と version.json も同じ値にする
+export const APP_VERSION = "2026-11-29a";
+
 // ============ 設定・保存 ============
 
 // 教科（履歴は教科ごとに分ける）

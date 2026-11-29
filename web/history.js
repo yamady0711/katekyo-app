@@ -1,7 +1,7 @@
 // ふりかえり（子ども向け）と、記録（おうちの人向け）
 import { WORKER_URL } from "./config.js";
 import {
-  SUBJECTS, subjectOf, subjectLabel, LS, lsGet, lsSet, idb, h, renderText, fmtDate, $app, confirmDialog, go, topbar, showImage,
+  APP_VERSION, SUBJECTS, subjectOf, subjectLabel, LS, lsGet, lsSet, idb, h, renderText, fmtDate, $app, confirmDialog, go, topbar, showImage,
   getRecords, findRecord, deleteRecord, startSession, nav, isStale,
 } from "./lib.js";
 import { usageSection, overBudget } from "./usage.js";
@@ -226,7 +226,8 @@ export function viewRecords() {
         h("label", {}, "合言葉", passInput),
         h("div", { class: "row" }, h("button", { class: "btn small", onclick: () => {
           lsSet(LS.worker, urlInput.value.trim()); lsSet(LS.pass, passInput.value.trim()); alert("保存しました");
-        } }, "保存")))),
+        } }, "保存"))),
+      h("p", { class: "muted", style: "margin-top:24px" }, `アプリのバージョン：${APP_VERSION}`)),
   );
   draw();
 }

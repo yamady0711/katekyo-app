@@ -123,7 +123,7 @@ cd worker && echo 'ANTHROPIC_API_KEY=sk-ant-...' > .dev.vars && echo 'APP_PASSCO
 - **返事の中身・口調**：`prompts/*.md` を直して `cd worker && npx wrangler deploy`
 - **返事の速さと質**：`worker/wrangler.toml` の `EFFORT`（`low` → 速い／`medium` → じっくり）
 - **モデル**：`worker/src/index.ts` の `MODEL`（いまは `claude-opus-5-5`）
-- **画面の更新が反映されないとき**：`web/sw.js` の `VERSION` を上げる
+- **画面を更新したとき**：`web/lib.js` の `APP_VERSION`・`web/version.json`・`web/sw.js` の `VERSION` を同じ値に上げる。アプリを開く（前面に戻す）と新しいバージョンを検知して、下に「新しいバージョンがあります［更新する］」が出る。今のバージョンは「記録（おうちの人）」のいちばん下で確認できる
 
 ## AIへのタグ（プロンプトから使える）
 
