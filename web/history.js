@@ -153,6 +153,7 @@ export function viewRecords() {
       r.achieved ? h("div", {}, h("b", {}, "できたこと："), r.achieved) : null,
       r.nextFocus ? h("div", {}, h("b", {}, "次回の重点："), r.nextFocus) : null,
       r.parentNote ? h("div", { class: "note" }, "👨 ", r.parentNote) : null,
+      r.feelings ? h("div", { class: "feelings" }, "💬 気持ち：", r.feelings) : null,
       r.aiConcerns ? h("div", { class: "concern" }, "⚠️ AIの不安：", r.aiConcerns) : null,
       h("div", { class: "row" },
         h("button", { class: "btn small ghost", onclick: () => go(`#history/${encodeURIComponent(r.id)}`) }, isQuiz ? "くわしく見る" : "会話・写真を見る"),

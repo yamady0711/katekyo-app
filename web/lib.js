@@ -4,7 +4,7 @@ import { SIMS } from "./sims/index.js";
 import { currentThemeKey } from "./themes.js";
 
 // アプリのバージョン。更新したら sw.js の VERSION と version.json も同じ値にする
-export const APP_VERSION = "2026-11-29c";
+export const APP_VERSION = "2026-11-29d";
 
 // ============ 設定・保存 ============
 
@@ -85,19 +85,21 @@ export function escapeHtml(s) {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
-// AIの返事からタグ（[[choices:...]] [[sim:...]] [[subject:...]]）を取り出し、本文を表示用にする
+// AIの返事からタグ（[[choices:...]] [[sim:...]] [[subject:...]] [[tool:...]]）を取り出し、本文を表示用にする
 export function parseReply(raw, streaming = false) {
   const choices = [];
   const sims = [];
   let subject = null;
-  let text = raw.replace(/\[\[(choices|sim|subject):([^\]]*)\]\]/g, (_, kind, body) => {
+  const tools = [];
+  let text = raw.replace(/\[\[(choices|sim|subject|tool):([^\]]*)\]\]/g, (_, kind, body) => {
     if (kind === "choices") choices.push(...body.split("|").map((s) => s.trim()).filter(Boolean));
     else if (kind === "subject") { if (SUBJECTS[body.trim()]) subject = body.trim(); }
+    else if (kind === "tool") { if (["kotoba", "sansu", "rika", "shakai"].includes(body.trim())) tools.push(body.trim()); }
     else if (SIMS[body.trim()]) sims.push(body.trim());
     return "";
   });
   if (streaming) text = text.replace(/\[\[[^\]]*$/, ""); // 書きかけのタグは隠す
-  return { text: text.trim(), choices: choices.slice(0, 4), sims: [...new Set(sims)], subject };
+  return { text: text.trim(), choices: choices.slice(0, 4), sims: [...new Set(sims)], subject, tools: [...new Set(tools)].slice(0, 2) };
 }
 
 export function renderText(text) {
@@ -332,7 +334,7 @@ export function historyContext(subject = null) {
 
 // ============ 対話の学習を「とちゅう」でも記録する ============
 
-const isContextBlock = (b) => b.type === "text" && b.text.startsWith("【これまでの記録");
+const isContextBlock = (b) => b.type === "text" && (b.text.startsWith("【これまでの記録") || b.text.startsWith("【今日】"));
 const toText = (c) => (typeof c === "string" ? c : c.map((b) => b.text).join("\n"));
 
 // 記録用：写真は「［写真］」に置きかえ、これまでの記録（参考）は除く
@@ -349,17 +351,21 @@ const hasReply = (session) => session.messages.some((x) => x.role === "assistant
 // 会話の中身（要約なし）を記録に保存する。返事が1回もなければ何もしない
 export function saveSessionProgress(session, extra = {}) {
   if (!hasReply(session)) return;
-  const chatLog = textOnlyMessages(session).slice(1).map((x) => ({
-    role: x.role,
-    text: x.role === "assistant" ? parseReply(toText(x.content)).text : toText(x.content),
-  }));
+  // 最初のメッセージ（写真や「これまでの記録」）は記録に入れない。自由相談だけは、子どもの最初の相談を入れる
+  const chatLog = [
+    ...(session.firstText ? [{ role: "user", text: session.firstText }] : []),
+    ...textOnlyMessages(session).slice(1).map((x) => ({
+      role: x.role,
+      text: x.role === "assistant" ? parseReply(toText(x.content)).text : toText(x.content),
+    })),
+  ];
   const existing = findRecord(session.id);
   upsertRecord({
     id: session.id, kind: "chat", mode: apiModeOf(session), subject: subjectOf(session), startedAt: session.startedAt, updatedAt: new Date().toISOString(),
     turns: session.messages.filter((x) => x.role === "user").length,
     hasPhotos: session.setup.problem + session.setup.answer > 0, seedLabel: session.seedLabel || null,
     log: chatLog, transcript: chatLog.map((x) => `${x.role === "user" ? "子ども" : "先生"}: ${x.text}`).join("\n\n"),
-    ...(existing ? {} : { unit: session.seedLabel ? session.seedLabel.replace(/^.*?：/, "") : "（とちゅうの学習）", finalState: "とちゅう", parentAttention: "medium" }),
+    ...(existing ? {} : { unit: session.firstText ? `相談：${session.firstText.slice(0, 30)}` : session.seedLabel ? session.seedLabel.replace(/^.*?：/, "") : "（とちゅうの学習）", finalState: "とちゅう", parentAttention: "medium" }),
     inProgress: true,
     ...extra,
   });
@@ -393,15 +399,27 @@ export async function closeCurrentSession() {
     .catch(() => {});
 }
 
+// 今日の日付と、入試本番（2027年2月1日）までの日数
+export function todayLine() {
+  const d = new Date();
+  const today = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const days = Math.round((new Date(2027, 1, 1) - today) / 86400000);
+  return `【今日】${d.getMonth() + 1}月${d.getDate()}日${days > 0 ? `（入試本番 2027年2月1日まで あと${days}日）` : ""}`;
+}
+
 // 学習セッションを作って保存する
 // subject：教科（写真で質問のときは、まだ決まっていないので null）
 // apiMode：photo（写真で質問）／chiri（地理クイズのなぜ）／tool-help（すぐできるの、まちがえた問題）
-export async function startSession({ subject = null, apiMode = "photo", problem = [], answer = [], seedText = null, seedLabel = null } = {}) {
+// firstText：自由相談で子どもが打ちこんだ（またはボタンで選んだ）最初の相談
+export async function startSession({ subject = null, apiMode = "photo", problem = [], answer = [], seedText = null, seedLabel = null, firstText = null } = {}) {
   await closeCurrentSession(); // とちゅうの学習があれば、記録を残して閉じる
   const content = [];
   const ctx = historyContext(subject);
   if (ctx) content.push({ type: "text", text: ctx });
-  if (seedText) {
+  content.push({ type: "text", text: todayLine() });
+  if (firstText) {
+    content.push({ type: "text", text: firstText });
+  } else if (seedText) {
     content.push({ type: "text", text: seedText });
   } else {
     if (subject) content.push({ type: "text", text: `【教科：${subjectLabel(subject)}】（子どもが選んだ教科）` });
@@ -419,6 +437,7 @@ export async function startSession({ subject = null, apiMode = "photo", problem 
     id: newId(), subject, apiMode, startedAt: new Date().toISOString(),
     setup: { problem: problem.length, answer: answer.length },
     seedLabel,
+    firstText,
     theme: currentThemeKey(), // 応援テーマ（学習の途中では変えない＝キャッシュが効く）
     messages: [{ role: "user", content }],
   };
