@@ -39,12 +39,66 @@ const PAPA_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
   <g transform="translate(72 58) rotate(30)"><rect x="-3" y="-16" width="6" height="26" rx="1" fill="#ffcc33"/><path d="M-3 10 L0 16 L3 10 Z" fill="#f1c7a3"/><rect x="-3" y="-19" width="6" height="4" fill="#ff8fa3"/></g>
 </svg>`;
 
+// なんでも相談：パパのアイコンの声かけと、相談例（毎回ランダムに入れかわる）
+const PAPA_GREETINGS = [
+  "やあ！ 何か相談したいことがあったら、気軽に打ちこんでね。",
+  "今日もおつかれさま。どんなことでも、まずは話してみよう。",
+  "わからないところ、どこでも聞いていいよ。いっしょに考えよう。",
+  "勉強のことでも、それ以外のことでも、なんでも相談してね。",
+  "「ここが苦手」って一言だけでもOK。そこから始めよう！",
+  "今日は何をやってみる？ 下のボタンを押すだけでも始められるよ。",
+  "がんばってるね。こまっていることがあったら、教えてね。",
+];
+const SOUDAN_EXAMPLES = [
+  "場合の数が苦手だから、練習問題をいくつか出して",
+  "つるかめ算の考え方をもう一回教えて",
+  "記述問題で、何を書けばいいかわからない",
+  "月の満ち欠けがよくわからない",
+  "工業地帯の覚え方を教えて",
+  "慣用句をクイズで出して",
+  "おうぎ形の面積の求め方を教えて",
+  "割合と比のちがいがわからない",
+  "てこのつり合いの問題のコツは？",
+  "歴史の流れを、ざっくり教えて",
+  "ケアレスミスを減らすには、どうしたらいい？",
+  "勉強のやる気が出ないときは、どうしたらいい？",
+  "入試まであと少し。何を勉強すればいい？",
+  "テストの点が下がって、ちょっと落ちこんでる",
+  "四字熟語を覚えるコツは？",
+  "速さの問題で、図のかき方がわからない",
+];
+const pickN = (arr, n) => [...arr].sort(() => Math.random() - 0.5).slice(0, n);
+
+function papaImg(cls = "papa-icon") {
+  return h("img", { class: cls, alt: "かてきょ先生", src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(PAPA_SVG)}` });
+}
+
+function soudanBox() {
+  const input = h("textarea", { class: "soudan-input", rows: 2, placeholder: "ここに相談を書いてね",
+    onkeydown: (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } } });
+  const send = () => { const t = input.value.trim(); if (t) startSoudan(t); else input.focus(); };
+  return h("div", { class: "soudan-box" },
+    // 上の「かてきょ」の横のパパが話しかけている吹き出し
+    h("div", { class: "soudan-bubble" }, PAPA_GREETINGS[Math.floor(Math.random() * PAPA_GREETINGS.length)]),
+    h("div", { class: "soudan-form" }, input, h("button", { class: "btn", onclick: send }, "相談する")),
+    h("div", { class: "soudan-examples" },
+      h("span", { class: "muted" }, "たとえば…（押すとすぐ始まるよ）"),
+      pickN(SOUDAN_EXAMPLES, 4).map((t) => h("button", { class: "soudan-chip", onclick: () => startSoudan(t) }, t))));
+}
+
+async function startSoudan(text) {
+  const current = await idb.get("current");
+  if (current && !(await confirmDialog("とちゅうの学習があるよ。新しく始める？", "新しく始める", "とちゅうの学習は、そこまで「ふりかえり」に記録されるよ"))) return;
+  await startSession({ apiMode: "soudan", firstText: text.slice(0, 1000) });
+  go("#chat");
+}
+
 // ============ 画面：ホーム ============
 
 function resumeBanner(current, onDiscard) {
   if (!current) return null;
   return h("div", { class: "resume" },
-    h("span", {}, `とちゅうの学習があります（${subjectOf(current) ? subjectLabel(subjectOf(current)) : "写真で質問"}・${fmtDate(current.startedAt)}）`),
+    h("span", {}, `とちゅうの学習があります（${subjectOf(current) ? subjectLabel(subjectOf(current)) : apiModeOf(current) === "soudan" ? "相談" : "写真で質問"}・${fmtDate(current.startedAt)}）`),
     h("button", { class: "btn small", onclick: () => go("#chat") }, "つづける"),
     h("button", { class: "btn small plain", onclick: async () => {
       if (await confirmDialog("とちゅうの学習をおわりにする？", "おわりにする", "そこまでの記録は「ふりかえり」に残るよ")) { await closeCurrentSession(); onDiscard(); }
@@ -60,10 +114,11 @@ async function viewHome() {
   $app.replaceChildren(h("div", { class: "page" },
     h("div", { class: "home-head" },
       h("div", { class: "logo-wrap" },
-        h("img", { class: "papa-icon", alt: "先生役のパパ", src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(PAPA_SVG)}` }),
+        papaImg(),
         h("div", { class: "logo" }, "かてきょ")),
       h("button", { class: "btn small plain", onclick: pickTheme }, "🎨 テーマ")),
     resumeBanner(current, viewHome),
+    soudanBox(),
     h("div", { class: "photo-card" },
       h("div", { class: "photo-card-head" },
         h("span", { class: "emoji" }, "📷"),
@@ -82,7 +137,7 @@ async function viewHome() {
           h("span", { class: "emoji" }, SUBJECTS[k].emoji), h("b", {}, SUBJECTS[k].label), h("span", { class: "desc" }, n ? `${n}回分` : "まだなし"));
       })),
     unsorted.length ? h("button", { class: "link-row", style: "margin-top:10px", onclick: () => go("#subject/other") },
-      h("span", { class: "emoji" }, "📷"), h("span", {}, h("b", {}, `教科がまだ決まっていない学習（${unsorted.length}）`))) : null,
+      h("span", { class: "emoji" }, "💬"), h("span", {}, h("b", {}, `相談・その他（${unsorted.length}）`))) : null,
     h("div", { class: "links" },
       h("button", { class: "link-row", onclick: () => go("#records") },
         h("span", { class: "emoji" }, "📒"), h("span", {}, h("b", {}, "記録（おうちの人）"), h("span", { class: "muted" }, overBudget() ? "⚠️ AIの使用量が今月の目安をこえました" : "つまずきの記録・AIの使用量・設定")))),
@@ -121,7 +176,7 @@ async function viewSubject(key) {
   const current = await idb.get("current");
   if (isStale(seq)) return;
   const records = getRecords().filter((r) => (isOther ? !subjectOf(r) : subjectOf(r) === key));
-  const title = isOther ? "📷 教科がまだ決まっていない学習" : `${SUBJECTS[key].emoji} ${SUBJECTS[key].label}のふりかえり`;
+  const title = isOther ? "💬 相談・その他のふりかえり" : `${SUBJECTS[key].emoji} ${SUBJECTS[key].label}のふりかえり`;
 
   // ふりかえりは「これまでの履歴を見る」だけの画面（問題を解く・写真を撮るのはホームから）
   $app.replaceChildren(
@@ -179,7 +234,11 @@ async function viewChat() {
   const session = await idb.get("current");
   if (isStale(seq)) return;
   if (!session) return go("#");
-  const titleOf = () => { const k = subjectOf(session); return k ? `${SUBJECTS[k].emoji} ${SUBJECTS[k].label}` : "📷 写真で質問"; };
+  const titleOf = () => {
+    const k = subjectOf(session);
+    if (apiModeOf(session) === "soudan") return k ? `💬 ${SUBJECTS[k].label}の相談` : "💬 なんでも相談";
+    return k ? `${SUBJECTS[k].emoji} ${SUBJECTS[k].label}` : "📷 写真で質問";
+  };
   const backOf = () => (subjectOf(session) ? `#subject/${subjectOf(session)}` : "#");
   let pendingImage = null;
   let sending = false;
@@ -203,6 +262,7 @@ async function viewChat() {
   function bubbleFor(msg, idx, isLast) {
     if (msg.role === "user") {
       if (idx === 0) {
+        if (session.firstText) return h("div", { class: "msg me" }, h("div", { html: renderText(session.firstText) }));
         if (session.seedLabel) return h("div", { class: "msg setup" }, session.seedLabel);
         const imgs = msg.content.filter((b) => b.type === "image").slice(0, session.setup.problem);
         return h("div", { class: "msg setup" },
@@ -217,14 +277,18 @@ async function viewChat() {
   }
 
   function aiBubble(raw, isLast, streaming = false) {
-    const { text, choices, sims } = parseReply(raw, streaming);
+    const { text, choices, sims, tools } = parseReply(raw, streaming);
     const el = h("div", { class: "msg ai" });
     el.append(h("div", { html: text ? renderText(text) : '<span class="typing">・・・</span>' }));
     for (const key of sims) el.append(h("button", { class: "sim-open", onclick: () => openSim(key) }, `${SIMS[key].emoji} ${SIMS[key].title}をひらく`));
+    for (const key of tools) {
+      const t = TOOLS.find((x) => x.hash === `#tool/${key}`);
+      if (t) el.append(h("button", { class: "sim-open", onclick: () => go(t.hash) }, `${t.emoji} ${t.name}をひらく`));
+    }
     if (isLast && !streaming && choices.length) {
       el.append(h("div", { class: "chips" }, choices.map((c) => h("button", { class: "chip", onclick: () => send(c) }, c))));
     }
-    return el;
+    return h("div", { class: "ai-row" }, papaImg("papa-icon tiny"), el);
   }
 
   const themeKey = THEMES[session.theme] ? session.theme : currentThemeKey();

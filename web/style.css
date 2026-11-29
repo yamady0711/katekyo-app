@@ -395,3 +395,28 @@ button.thumb { border: none; padding: 0; }
 }
 .photo-subject-btn .emoji { font-size: 20px; line-height: 1; }
 .photo-subject-btn.omakase { background: rgba(255,255,255,.18); color: #fff; border: 2px solid rgba(255,255,255,.7); }
+
+/* ---------- なんでも相談 ---------- */
+.soudan-box { background: var(--card); border-radius: 20px; padding: 14px; margin-top: 8px; box-shadow: 0 2px 10px rgba(20,30,60,.08); }
+.soudan-talk { display: flex; align-items: flex-end; gap: 10px; }
+.papa-icon.big { width: 64px; height: 64px; flex: none; }
+.papa-icon.tiny { width: 34px; height: 34px; flex: none; margin-top: 2px; }
+.soudan-box { position: relative; margin-top: 14px; }
+.soudan-bubble {
+  position: relative; background: #fff7e0; border-radius: 16px; padding: 10px 14px;
+  font-weight: 700; font-size: 17px; line-height: 1.5;
+}
+/* 吹き出しのしっぽ（上のパパのアイコンの方へ） */
+.soudan-box::before {
+  content: ""; position: absolute; top: -12px; left: 26px; border: 12px solid transparent; border-top: 0;
+  border-bottom-color: var(--card);
+}
+.soudan-form { display: flex; gap: 8px; margin-top: 12px; align-items: flex-end; }
+.soudan-input { flex: 1; resize: none; border: 2px solid var(--line); border-radius: 12px; padding: 10px 12px; min-height: 52px; background: #fbfcff; }
+.soudan-input:focus { outline: none; border-color: var(--blue); }
+.soudan-examples { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; align-items: center; }
+.soudan-examples .muted { width: 100%; font-size: 13px; }
+.soudan-chip { border: 1px solid #c9d8f5; background: #eef4ff; color: #1d4fb0; border-radius: 999px; padding: 6px 12px; font-size: 14px; font-weight: 700; text-align: left; }
+.ai-row { display: flex; gap: 6px; align-items: flex-start; align-self: flex-start; max-width: 94%; }
+.ai-row .msg.ai { max-width: none; }
+.record .feelings { background: #fdeef4; border-radius: 10px; padding: 8px 10px; margin-top: 8px; }

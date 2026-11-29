@@ -9,6 +9,7 @@ import sansuPrompt from "../../prompts/sansu-baai.md";
 import zukeiPrompt from "../../prompts/sansu-zukei.md";
 import chiriPrompt from "../../prompts/chiri.md";
 import photoPrompt from "../../prompts/photo.md";
+import soudanPrompt from "../../prompts/soudan.md";
 import summaryPrompt from "../../prompts/summary.md";
 import quizPrompt from "../../prompts/chiri-quiz.md";
 import toolHelpPrompt from "../../prompts/tool-help.md";
@@ -35,17 +36,21 @@ const MODEL = "claude-opus-5-5";
 const FALLBACK_BETA = "server-side-fallback-2026-07-01";
 
 // 写真で質問（どの教科でも）：教科ごとのガイドをまとめて渡し、AIが写真から教科を判断する
-const PHOTO_PROMPT = [
-  photoPrompt,
+const SUBJECT_GUIDES = [
   `## ◆国語の記述問題のとき\n\n${kokugoPrompt}`,
   `## ◆算数の場合の数・規則性の問題のとき\n\n${sansuPrompt}`,
   `## ◆算数の図形・体積の問題のとき\n\n${zukeiPrompt}`,
   `## ◆理科の天体の問題のとき\n\n${tentaiPrompt}`,
   `## ◆社会の地理の問題のとき\n\n${chiriPrompt}`,
 ].join("\n\n");
+const GUIDES_HEADER = "\n\n---\n\n# 教科別ガイド（その教科・分野の問題のときだけ使う）\n\n";
+const PHOTO_PROMPT = `${photoPrompt}\n\n${SUBJECT_GUIDES}`;
+// 自由相談：教科別ガイドも一緒に渡す（勉強の質問にも答えられるように）
+const SOUDAN_PROMPT = `${soudanPrompt}${GUIDES_HEADER}${SUBJECT_GUIDES}`;
 
 const MODES: Record<string, { label: string; prompt: string }> = {
   "photo": { label: "写真で質問（教科は会話から判断）", prompt: PHOTO_PROMPT },
+  "soudan": { label: "自由相談（勉強の質問・進め方・気持ち）", prompt: SOUDAN_PROMPT },
   "kokugo-kijutsu": { label: "国語・記述", prompt: kokugoPrompt },
   "rika-tentai": { label: "理科・天体", prompt: tentaiPrompt },
   "sansu-baai": { label: "算数・場合の数と規則性", prompt: sansuPrompt },
@@ -203,9 +208,9 @@ function handleChat(mode: string, messages: InMessage[], env: Env, cors: Record<
 const SUMMARY_SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["subject", "unit", "problem", "questionType", "stuckStage", "stumbles", "achieved", "hintLevel", "finalState", "parentAttention", "nextFocus", "parentNote", "aiConcerns"],
+  required: ["subject", "unit", "problem", "questionType", "stuckStage", "stumbles", "achieved", "hintLevel", "finalState", "parentAttention", "nextFocus", "parentNote", "feelings", "aiConcerns"],
   properties: {
-    subject: { type: "string", enum: ["kokugo", "sansu", "rika", "shakai"], description: "教科（kokugo=国語、sansu=算数、rika=理科、shakai=社会）" },
+    subject: { type: "string", enum: ["kokugo", "sansu", "rika", "shakai", "none"], description: "教科（kokugo=国語、sansu=算数、rika=理科、shakai=社会。勉強の進め方や気持ちの相談だけで教科が決まらないときは none）" },
     unit: { type: "string", description: "単元・分野（例：物語文の心情記述、月の満ち欠け）" },
     problem: { type: "string", description: "どの問題か（塾テキストの回・問題番号がわかれば含める）" },
     questionType: { type: "string", description: "設問の型（国語：理由／気持ち／説明・言い換え／変化。天体：月の満ち欠け・太陽の動き など。算数：場合の数（並べ方・組み合わせ・道順など）／規則性（周期・群数列・等差数列など）。地理：工業地帯・農作物 など）" },
@@ -217,6 +222,7 @@ const SUMMARY_SCHEMA = {
     parentAttention: { type: "string", enum: ["high", "medium", "low"] },
     nextFocus: { type: "string", description: "次回の重点（次に同じ型の問題を解くとき気をつけること）" },
     parentNote: { type: "string", description: "お父さんへの一言（何を見てほしいか）" },
+    feelings: { type: "string", description: "子どもが話した気持ち・不安・悩み（事実だけ短く）。なければ空文字" },
     aiConcerns: { type: "string", description: "AIの説明に不安な所・読み取れなかった所。なければ空文字" },
   },
 } as const;
