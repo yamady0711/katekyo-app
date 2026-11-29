@@ -7,6 +7,7 @@ import kokugoPrompt from "../../prompts/kokugo-kijutsu.md";
 import tentaiPrompt from "../../prompts/rika-tentai.md";
 import sansuPrompt from "../../prompts/sansu-baai.md";
 import chiriPrompt from "../../prompts/chiri.md";
+import photoPrompt from "../../prompts/photo.md";
 import summaryPrompt from "../../prompts/summary.md";
 import quizPrompt from "../../prompts/chiri-quiz.md";
 import toolHelpPrompt from "../../prompts/tool-help.md";
@@ -32,7 +33,17 @@ interface Env {
 const MODEL = "claude-opus-5-5";
 const FALLBACK_BETA = "server-side-fallback-2026-07-01";
 
+// 写真で質問（どの教科でも）：教科ごとのガイドをまとめて渡し、AIが写真から教科を判断する
+const PHOTO_PROMPT = [
+  photoPrompt,
+  `## ◆国語の記述問題のとき\n\n${kokugoPrompt}`,
+  `## ◆算数の場合の数・規則性の問題のとき\n\n${sansuPrompt}`,
+  `## ◆理科の天体の問題のとき\n\n${tentaiPrompt}`,
+  `## ◆社会の地理の問題のとき\n\n${chiriPrompt}`,
+].join("\n\n");
+
 const MODES: Record<string, { label: string; prompt: string }> = {
+  "photo": { label: "写真で質問（教科は会話から判断）", prompt: PHOTO_PROMPT },
   "kokugo-kijutsu": { label: "国語・記述", prompt: kokugoPrompt },
   "rika-tentai": { label: "理科・天体", prompt: tentaiPrompt },
   "sansu-baai": { label: "算数・場合の数と規則性", prompt: sansuPrompt },
@@ -190,8 +201,9 @@ function handleChat(mode: string, messages: InMessage[], env: Env, cors: Record<
 const SUMMARY_SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["unit", "problem", "questionType", "stuckStage", "stumbles", "achieved", "hintLevel", "finalState", "parentAttention", "nextFocus", "parentNote", "aiConcerns"],
+  required: ["subject", "unit", "problem", "questionType", "stuckStage", "stumbles", "achieved", "hintLevel", "finalState", "parentAttention", "nextFocus", "parentNote", "aiConcerns"],
   properties: {
+    subject: { type: "string", enum: ["kokugo", "sansu", "rika", "shakai"], description: "教科（kokugo=国語、sansu=算数、rika=理科、shakai=社会）" },
     unit: { type: "string", description: "単元・分野（例：物語文の心情記述、月の満ち欠け）" },
     problem: { type: "string", description: "どの問題か（塾テキストの回・問題番号がわかれば含める）" },
     questionType: { type: "string", description: "設問の型（国語：理由／気持ち／説明・言い換え／変化。天体：月の満ち欠け・太陽の動き など。算数：場合の数（並べ方・組み合わせ・道順など）／規則性（周期・群数列・等差数列など）。地理：工業地帯・農作物 など）" },

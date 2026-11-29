@@ -319,3 +319,34 @@ button.thumb { border: none; padding: 0; }
 .cheer { margin-top: 6px; font-weight: 700; }
 .big-cheer { font-size: 18px; margin: 4px 0 8px; }
 .dialog .theme-art.small { margin-bottom: 8px; }
+
+/* ---------- ホーム（写真の入り口・教科のふりかえり） ---------- */
+.home-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 0 4px; }
+.home-head .logo { font-size: 28px; font-weight: 800; letter-spacing: .05em; }
+.photo-entry {
+  width: 100%; border: none; border-radius: 20px; padding: 20px; margin-top: 12px; text-align: left;
+  display: flex; align-items: center; gap: 16px; background: linear-gradient(135deg, #2f6fdf, #5a8ef0); color: #fff;
+  box-shadow: 0 4px 14px rgba(47,111,223,.3);
+}
+.photo-entry .emoji { font-size: 40px; }
+.photo-entry b { display: block; font-size: 22px; }
+.photo-entry .desc { font-size: 14px; opacity: .9; }
+.tile-subject { font-size: 12px; font-weight: 700; opacity: .8; }
+.subject-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+@media (max-width: 420px) { .subject-grid { grid-template-columns: repeat(2, 1fr); } }
+.subject-card { border: none; border-radius: 16px; padding: 12px 10px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.subject-card .emoji { font-size: 26px; }
+.subject-card b { font-size: 18px; }
+.subject-card .desc { font-size: 12px; color: var(--sub); }
+.subject-card.kokugo { background: var(--kokugo-bg); color: var(--kokugo); }
+.subject-card.sansu { background: var(--sansu-bg); color: var(--sansu); }
+.subject-card.tentai { background: var(--tentai-bg); color: var(--tentai); }
+.subject-card.chiri { background: var(--chiri-bg); color: var(--chiri); }
+
+/* ---------- 算数れんしゅう ---------- */
+.drill-group h2 { margin-top: 18px; }
+.drill-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+@media (min-width: 600px) { .drill-grid { grid-template-columns: repeat(3, 1fr); } }
+.drill-btn { border: 1px solid var(--line); background: var(--card); border-radius: 12px; padding: 12px; font-weight: 700; min-height: 52px; text-align: left; }
+.drill-btn.mix { background: var(--sansu-bg); color: var(--sansu); border-color: transparent; }
+.problem-figure { display: block; max-width: 260px; width: 100%; margin: 0 0 14px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }

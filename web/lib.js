@@ -5,28 +5,21 @@ import { currentThemeKey } from "./themes.js";
 
 // ============ 設定・保存 ============
 
-export const MODES = {
-  "kokugo-kijutsu": {
-    label: "国語 記述", emoji: "✏️", cls: "kokugo",
-    desc: "記述問題の答えを、いっしょに組み立てよう",
-    problemHint: "本文・設問がわかるように撮ってね（何まいでもOK）",
-  },
-  "sansu-baai": {
-    label: "算数 場合の数・規則性", emoji: "🔢", cls: "sansu",
-    desc: "書き出し方と数え方を、身につけよう",
-    problemHint: "問題文と図がわかるように撮ってね",
-  },
-  "rika-tentai": {
-    label: "理科 天体", emoji: "🌙", cls: "tentai",
-    desc: "月・太陽・星の動きを、図を動かして考えよう",
-    problemHint: "問題文と図がわかるように撮ってね",
-  },
-  "chiri": {
-    label: "社会 地理", emoji: "🗾", cls: "chiri",
-    desc: "「なぜ？」とクイズで、理由ごと覚えよう",
-    problemHint: "問題文・地図・表がわかるように撮ってね",
-  },
+// 教科（履歴は教科ごとに分ける）
+export const SUBJECTS = {
+  kokugo: { label: "国語", emoji: "📖", cls: "kokugo" },
+  sansu: { label: "算数", emoji: "🔢", cls: "sansu" },
+  rika: { label: "理科", emoji: "🔬", cls: "tentai" },
+  shakai: { label: "社会", emoji: "🗾", cls: "chiri" },
 };
+export const SUBJECT_KEYS = Object.keys(SUBJECTS);
+
+// 前のバージョン（教科別の入り口）で作った記録・セッションの mode → 教科
+const LEGACY_SUBJECT = { "kokugo-kijutsu": "kokugo", "sansu-baai": "sansu", "rika-tentai": "rika", chiri: "shakai" };
+export const subjectOf = (x) => (x && (SUBJECTS[x.subject] ? x.subject : LEGACY_SUBJECT[x.mode])) || null;
+export const subjectLabel = (key) => SUBJECTS[key]?.label ?? "教科未定";
+// AIに使うプロンプトの種類（photo / chiri / tool-help、古いセッションは mode）
+export const apiModeOf = (session) => session.apiMode || session.mode || "photo";
 
 export const LS = { records: "katekyo.records", pass: "katekyo.pass", worker: "katekyo.worker", deck: "katekyo.deck", bank: "katekyo.bank", usage: "katekyo.usage" };
 
@@ -89,17 +82,19 @@ export function escapeHtml(s) {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
-// AIの返事からタグ（[[choices:...]] [[sim:...]]）を取り出し、本文を表示用にする
+// AIの返事からタグ（[[choices:...]] [[sim:...]] [[subject:...]]）を取り出し、本文を表示用にする
 export function parseReply(raw, streaming = false) {
   const choices = [];
   const sims = [];
-  let text = raw.replace(/\[\[(choices|sim):([^\]]*)\]\]/g, (_, kind, body) => {
+  let subject = null;
+  let text = raw.replace(/\[\[(choices|sim|subject):([^\]]*)\]\]/g, (_, kind, body) => {
     if (kind === "choices") choices.push(...body.split("|").map((s) => s.trim()).filter(Boolean));
+    else if (kind === "subject") { if (SUBJECTS[body.trim()]) subject = body.trim(); }
     else if (SIMS[body.trim()]) sims.push(body.trim());
     return "";
   });
   if (streaming) text = text.replace(/\[\[[^\]]*$/, ""); // 書きかけのタグは隠す
-  return { text: text.trim(), choices: choices.slice(0, 4), sims: [...new Set(sims)] };
+  return { text: text.trim(), choices: choices.slice(0, 4), sims: [...new Set(sims)], subject };
 }
 
 export function renderText(text) {
@@ -318,13 +313,13 @@ export function deleteRecord(id) {
 }
 export const newId = () => crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
-// 新しい学習の最初に添える「これまでの記録」（同じ科目の直近3回）
-export function historyContext(mode) {
-  const recent = getRecords().filter((r) => r.mode === mode && r.kind !== "quiz" && !r.inProgress).slice(0, 3);
+// 新しい学習の最初に添える「これまでの記録」（教科がわかっていればその教科、わからなければ全体の直近3回）
+export function historyContext(subject = null) {
+  const recent = getRecords().filter((r) => r.kind !== "quiz" && !r.inProgress && (!subject || subjectOf(r) === subject)).slice(0, 3);
   if (!recent.length) return "";
   const lines = recent.map((r) => {
     const d = new Date(r.startedAt);
-    const parts = [`${d.getMonth() + 1}/${d.getDate()} ${r.unit || ""}（${r.finalState || ""}）`];
+    const parts = [`${d.getMonth() + 1}/${d.getDate()} ${subject ? "" : `【${subjectLabel(subjectOf(r))}】`}${r.unit || ""}（${r.finalState || ""}）`];
     if (r.stumbles?.length) parts.push(`つまずき：${r.stumbles.slice(0, 2).join("／")}`);
     if (r.nextFocus) parts.push(`次回の重点：${r.nextFocus}`);
     return "- " + parts.join("。");
@@ -357,7 +352,7 @@ export function saveSessionProgress(session, extra = {}) {
   }));
   const existing = findRecord(session.id);
   upsertRecord({
-    id: session.id, kind: "chat", mode: session.mode, startedAt: session.startedAt, updatedAt: new Date().toISOString(),
+    id: session.id, kind: "chat", mode: apiModeOf(session), subject: subjectOf(session), startedAt: session.startedAt, updatedAt: new Date().toISOString(),
     turns: session.messages.filter((x) => x.role === "user").length,
     hasPhotos: session.setup.problem + session.setup.answer > 0, seedLabel: session.seedLabel || null,
     log: chatLog, transcript: chatLog.map((x) => `${x.role === "user" ? "子ども" : "先生"}: ${x.text}`).join("\n\n"),
@@ -372,10 +367,13 @@ export async function summarizeSession(session, { stoppedEarly = false } = {}) {
   const msgs = textOnlyMessages(session);
   if (msgs[msgs.length - 1].role === "user" && msgs.length > 1) msgs.push({ role: "assistant", content: "（返事なし）" });
   if (stoppedEarly) msgs.push({ role: "user", content: "（ここで子どもは「おわる」を押さずに学習をやめました）" });
-  const res = await api("/api/summary", { mode: session.apiMode || session.mode, messages: msgs });
+  const res = await api("/api/summary", { mode: apiModeOf(session), messages: msgs });
   const data = await res.json();
-  logUsage(session.mode, data.usage);
-  return data.record;
+  logUsage(subjectOf(session) || data.record?.subject || "photo", data.usage);
+  const rec = data.record;
+  // 教科：会話の中で決まっていればそれを優先（tool-help などは最初から決まっている）
+  if (rec) rec.subject = subjectOf(session) || (SUBJECTS[rec.subject] ? rec.subject : null);
+  return rec;
 }
 
 // とちゅうの学習を閉じる（記録は残す）。要約はうしろで作る
@@ -388,18 +386,20 @@ export async function closeCurrentSession() {
   const userTurns = session.messages.filter((x) => x.role === "user").length;
   if (userTurns < 2) return; // 写真を送っただけなら要約しない
   summarizeSession(session, { stoppedEarly: true })
-    .then((rec) => upsertRecord({ id: session.id, ...rec, stoppedEarly: true, inProgress: false }))
+    .then((rec) => upsertRecord({ id: session.id, ...rec, subject: rec?.subject ?? subjectOf(session), stoppedEarly: true, inProgress: false }))
     .catch(() => {});
 }
 
-// 写真を使った学習セッションを作って保存する
-export async function startSession(mode, { problem = [], answer = [] }, opts = {}) {
+// 学習セッションを作って保存する
+// subject：教科（写真で質問のときは、まだ決まっていないので null）
+// apiMode：photo（写真で質問）／chiri（地理クイズのなぜ）／tool-help（すぐできるの、まちがえた問題）
+export async function startSession({ subject = null, apiMode = "photo", problem = [], answer = [], seedText = null, seedLabel = null } = {}) {
   await closeCurrentSession(); // とちゅうの学習があれば、記録を残して閉じる
   const content = [];
-  const ctx = historyContext(mode);
+  const ctx = historyContext(subject);
   if (ctx) content.push({ type: "text", text: ctx });
-  if (opts.seedText) {
-    content.push({ type: "text", text: opts.seedText });
+  if (seedText) {
+    content.push({ type: "text", text: seedText });
   } else {
     content.push({ type: "text", text: "【塾の問題の写真】" });
     for (const p of problem) content.push({ type: "image", source: { type: "base64", ...p } });
@@ -412,10 +412,9 @@ export async function startSession(mode, { problem = [], answer = [] }, opts = {
     content.push({ type: "text", text: "この問題を教えてください。" });
   }
   const session = {
-    id: newId(), mode, startedAt: new Date().toISOString(),
+    id: newId(), subject, apiMode, startedAt: new Date().toISOString(),
     setup: { problem: problem.length, answer: answer.length },
-    seedLabel: opts.seedLabel || null,
-    apiMode: opts.apiMode || null, // AIに使うプロンプトを科目と別にしたいとき（例：tool-help）
+    seedLabel,
     theme: currentThemeKey(), // 応援テーマ（学習の途中では変えない＝キャッシュが効く）
     messages: [{ role: "user", content }],
   };
