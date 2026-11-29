@@ -1,31 +1,31 @@
 import { SIMS } from "./sims/index.js";
 import {
-  MODES, idb, h, parseReply, renderText, fmtDate, shrinkImage, imgSrc, api, streamChat,
+  SUBJECTS, SUBJECT_KEYS, subjectOf, subjectLabel, apiModeOf, idb, h, parseReply, renderText, fmtDate, shrinkImage, imgSrc, streamChat,
   $app, $overlay, closeOverlay, confirmDialog, openSim, setRouter, go, topbar, busyDialog, nav, isStale,
   getRecords, upsertRecord, startSession, photoSection, saveSessionProgress, summarizeSession, closeCurrentSession,
 } from "./lib.js";
 import { viewHistory, viewRecords, historyRow } from "./history.js";
-import { viewQuiz, viewQuizMake, dueCount } from "./quiz.js";
-import { viewKotoba, viewShakaiQuiz, viewTokushu } from "./tools.js";
+import { viewQuiz, viewQuizMake } from "./quiz.js";
+import { viewKotoba, viewShakaiQuiz, viewSansu, viewRika } from "./tools.js";
 import { overBudget } from "./usage.js";
-import { THEMES, THEME_KEYS, currentThemeKey, currentTheme, themeSetting, setThemeSetting, cheer, themeArt } from "./themes.js";
+import { THEMES, THEME_KEYS, currentThemeKey, themeSetting, setThemeSetting, cheer, themeArt } from "./themes.js";
 
-// 写真なしですぐできるツール
+// 写真なしですぐできるツール（教科ごとに1つ）
 const TOOLS = [
-  { hash: "#tool/kotoba", emoji: "🔤", name: "ことばクイズ", desc: "漢字・慣用句・ことわざ", cls: "kokugo", mode: "kokugo-kijutsu" },
-  { hash: "#tool/tokushu", emoji: "🧮", name: "特殊算れんしゅう", desc: "つるかめ算・旅人算など", cls: "sansu", mode: "sansu-baai" },
-  { hash: "#sims", emoji: "🔭", name: "天体の図", desc: "月・太陽・星を動かす", cls: "tentai", mode: "rika-tentai" },
-  { hash: "#tool/shakai", emoji: "🗺️", name: "社会クイズ", desc: "地理・歴史・公民", cls: "chiri", mode: "chiri" },
+  { hash: "#tool/kotoba", emoji: "🔤", name: "ことばクイズ", desc: "漢字・慣用句・ことわざ・四字熟語", cls: "kokugo", subject: "kokugo" },
+  { hash: "#tool/sansu", emoji: "🧮", name: "算数れんしゅう", desc: "特殊算・場合の数・規則性", cls: "sansu", subject: "sansu" },
+  { hash: "#tool/rika", emoji: "🔬", name: "理科", desc: "天体の図・物理・化学・生物・地学", cls: "tentai", subject: "rika" },
+  { hash: "#tool/shakai", emoji: "🗺️", name: "社会クイズ", desc: "地理・歴史・公民・地理カード", cls: "chiri", subject: "shakai" },
 ];
 const toolTile = (t) => h("button", { class: `tool-tile ${t.cls}`, onclick: () => go(t.hash) },
-  h("span", { class: "emoji" }, t.emoji), h("b", {}, t.name), h("span", { class: "desc" }, t.desc));
+  h("span", { class: "emoji" }, t.emoji), h("span", { class: "tile-subject" }, SUBJECTS[t.subject].label), h("b", {}, t.name), h("span", { class: "desc" }, t.desc));
 
 // ============ 画面：ホーム ============
 
 function resumeBanner(current, onDiscard) {
   if (!current) return null;
   return h("div", { class: "resume" },
-    h("span", {}, `とちゅうの学習があります（${MODES[current.mode]?.label ?? ""}・${fmtDate(current.startedAt)}）`),
+    h("span", {}, `とちゅうの学習があります（${subjectOf(current) ? subjectLabel(subjectOf(current)) : "写真で質問"}・${fmtDate(current.startedAt)}）`),
     h("button", { class: "btn small", onclick: () => go("#chat") }, "つづける"),
     h("button", { class: "btn small plain", onclick: async () => {
       if (await confirmDialog("とちゅうの学習をおわりにする？", "おわりにする", "そこまでの記録は「ふりかえり」に残るよ")) { await closeCurrentSession(); onDiscard(); }
@@ -36,37 +36,41 @@ async function viewHome() {
   const seq = nav.seq;
   const current = await idb.get("current");
   if (isStale(seq)) return;
-  const due = dueCount();
+  const records = getRecords();
+  const unsorted = records.filter((r) => !subjectOf(r));
   $app.replaceChildren(h("div", { class: "page" },
-    themeHero(),
+    h("div", { class: "home-head" },
+      h("div", { class: "logo" }, "かてきょ"),
+      h("button", { class: "btn small plain", onclick: pickTheme }, "🎨 テーマ")),
     resumeBanner(current, viewHome),
+    h("button", { class: "photo-entry", onclick: startPhoto },
+      h("span", { class: "emoji" }, "📷"),
+      h("span", {}, h("b", {}, "写真で問題を聞く"), h("span", { class: "desc" }, "国語・算数・理科・社会、どの問題でもOK"))),
     h("h2", { class: "section-title" }, "すぐできる（写真なし）"),
     h("div", { class: "tool-grid" }, TOOLS.map(toolTile)),
-    h("h2", { class: "section-title" }, "写真で問題を聞く・ふりかえり"),
-    h("div", { class: "modes" },
-      Object.entries(MODES).map(([key, m]) => h("button", { class: `mode-card ${m.cls}`, onclick: () => go(`#subject/${key}`) },
-        h("span", { class: "emoji" }, m.emoji), h("span", { class: "name" }, m.label), h("span", { class: "desc" }, m.desc),
-        key === "chiri" && due ? h("span", { class: "due-pill" }, `今日のクイズ ${due}問`) : null))),
+    h("h2", { class: "section-title" }, "ふりかえり（教科ごと）"),
+    h("div", { class: "subject-grid" },
+      SUBJECT_KEYS.map((k) => {
+        const n = records.filter((r) => subjectOf(r) === k).length;
+        return h("button", { class: `subject-card ${SUBJECTS[k].cls}`, onclick: () => go(`#subject/${k}`) },
+          h("span", { class: "emoji" }, SUBJECTS[k].emoji), h("b", {}, SUBJECTS[k].label), h("span", { class: "desc" }, n ? `${n}回分` : "まだなし"));
+      })),
+    unsorted.length ? h("button", { class: "link-row", style: "margin-top:10px", onclick: () => go("#subject/other") },
+      h("span", { class: "emoji" }, "📷"), h("span", {}, h("b", {}, `教科がまだ決まっていない学習（${unsorted.length}）`))) : null,
     h("div", { class: "links" },
       h("button", { class: "link-row", onclick: () => go("#records") },
         h("span", { class: "emoji" }, "📒"), h("span", {}, h("b", {}, "記録（おうちの人）"), h("span", { class: "muted" }, overBudget() ? "⚠️ AIの使用量が今月の目安をこえました" : "つまずきの記録・AIの使用量・設定")))),
   ));
 }
 
-// ============ 応援テーマ ============
-
-function themeHero() {
-  const key = currentThemeKey();
-  const t = THEMES[key];
-  return h("div", { class: `theme-hero theme-${key}` },
-    themeArt(key),
-    h("div", { class: "theme-msg" },
-      h("div", { class: "theme-from" }, `${t.emoji} ${t.coach}より`),
-      h("div", { class: "theme-line" }, cheer("hello", key)),
-      h("div", { class: "theme-foot" },
-        h("span", { class: "logo-small" }, "かてきょ"),
-        h("button", { class: "btn small plain", onclick: pickTheme }, "🎨 テーマを変える"))));
+async function startPhoto() {
+  const current = await idb.get("current");
+  if (current && !(await confirmDialog("とちゅうの学習があるよ。新しく始める？", "新しく始める", "とちゅうの学習は、そこまで「ふりかえり」に記録されるよ"))) return;
+  await closeCurrentSession();
+  go("#setup");
 }
+
+// ============ 応援テーマ ============
 
 function pickTheme() {
   const current = themeSetting();
@@ -81,65 +85,38 @@ function pickTheme() {
   $overlay.hidden = false;
 }
 
-// ============ 画面：科目のページ（始める＋ふりかえり） ============
+// ============ 画面：教科のページ（ふりかえり） ============
 
-async function viewSubject(mode) {
+async function viewSubject(key) {
   const seq = nav.seq;
-  const m = MODES[mode];
-  if (!m) return go("#");
+  const isOther = key === "other";
+  if (!isOther && !SUBJECTS[key]) return go("#");
   const current = await idb.get("current");
   if (isStale(seq)) return;
-  const records = getRecords().filter((r) => r.mode === mode);
-
-  async function startNew() {
-    if (current && !(await confirmDialog("とちゅうの学習があるよ。新しく始める？", "新しく始める", "とちゅうの学習は、そこまで「ふりかえり」に記録されるよ"))) return;
-    await closeCurrentSession();
-    go(`#setup/${mode}`);
-  }
-
-  const actions = [
-    h("button", { class: `big-action ${m.cls}`, onclick: startNew }, h("span", { class: "emoji" }, "📷"),
-      h("span", {}, h("b", {}, "問題を聞く"), h("span", { class: "muted" }, "塾の問題を撮って、いっしょに考える"))),
-  ];
-  if (mode === "chiri") {
-    const due = dueCount();
-    actions.push(
-      h("button", { class: "big-action chiri", onclick: () => go("#quiz") }, h("span", { class: "emoji" }, "🃏"),
-        h("span", {}, h("b", {}, due ? `今日のクイズ（${due}問）` : "クイズ"), h("span", { class: "muted" }, "まちがえた問題は、間をあけてまた出るよ"))),
-      h("button", { class: "link-row", onclick: () => go("#quizmake") }, h("span", { class: "emoji" }, "➕"),
-        h("span", {}, h("b", {}, "テキストからクイズを作る"), h("span", { class: "muted" }, "塾テキストのページを撮ると、クイズカードができる"))));
-  }
-  for (const t of TOOLS.filter((t) => t.mode === mode)) {
-    actions.push(h("button", { class: "link-row", onclick: () => go(t.hash) }, h("span", { class: "emoji" }, t.emoji),
-      h("span", {}, h("b", {}, `${t.name}（写真なし）`), h("span", { class: "muted" }, t.desc))));
-  }
+  const records = getRecords().filter((r) => (isOther ? !subjectOf(r) : subjectOf(r) === key));
+  const tool = TOOLS.find((t) => t.subject === key);
+  const title = isOther ? "📷 教科がまだ決まっていない学習" : `${SUBJECTS[key].emoji} ${SUBJECTS[key].label}のふりかえり`;
 
   $app.replaceChildren(
-    topbar(`${m.emoji} ${m.label}`, "#"),
+    topbar(title, "#"),
     h("div", { class: "page" },
-      current?.mode === mode ? resumeBanner(current, () => viewSubject(mode)) : null,
-      h("div", { class: "actions" }, actions),
+      current && (isOther ? !subjectOf(current) : subjectOf(current) === key) ? resumeBanner(current, () => viewSubject(key)) : null,
+      tool ? h("div", { class: "actions" },
+        h("button", { class: "link-row", onclick: () => go(tool.hash) }, h("span", { class: "emoji" }, tool.emoji),
+          h("span", {}, h("b", {}, `${tool.name}（写真なし）`), h("span", { class: "muted" }, tool.desc))),
+        h("button", { class: "link-row", onclick: startPhoto }, h("span", { class: "emoji" }, "📷"),
+          h("span", {}, h("b", {}, "写真で問題を聞く"), h("span", { class: "muted" }, "どの教科の問題でもOK")))) : null,
       h("h2", {}, "ふりかえり"),
+      h("p", { class: "muted" }, "写真で聞いた学習も、すぐできるのクイズ・れんしゅうも、ここに残るよ。"),
       records.length
         ? h("div", { class: "history-list" }, records.map((r) => historyRow(r, current?.id)))
-        : h("p", { class: "muted" }, "まだ記録はありません。学習を「おわる」と、ここに残るよ。")),
-  );
-}
-
-function viewSims() {
-  $app.replaceChildren(
-    topbar("天体の図で調べる", () => history.length > 1 ? history.back() : go("#")),
-    h("div", { class: "page sim-list" },
-      Object.entries(SIMS).map(([key, s]) => h("button", { class: "link-row", onclick: () => openSim(key) },
-        h("span", { class: "emoji" }, s.emoji), h("span", {}, h("b", {}, s.title), h("span", { class: "muted" }, s.desc))))),
+        : h("p", { class: "muted" }, "まだ記録はありません。")),
   );
 }
 
 // ============ 画面：写真の準備 ============
 
-function viewSetup(mode) {
-  const m = MODES[mode];
-  if (!m) return go("#");
+function viewSetup() {
   const photos = { problem: [], answer: [] };
   let busy = 0;
   const startBtn = h("button", { class: "btn wide", disabled: true, onclick: start }, "はじめる");
@@ -151,14 +128,14 @@ function viewSetup(mode) {
 
   async function start() {
     startBtn.disabled = true;
-    await startSession(mode, photos);
+    await startSession({ apiMode: "photo", problem: photos.problem, answer: photos.answer });
     go("#chat");
   }
 
   $app.replaceChildren(
-    topbar(`${m.emoji} ${m.label}`, `#subject/${mode}`),
+    topbar("📷 写真で問題を聞く", "#"),
     h("div", { class: "page" },
-      photoSection(photos.problem, "① 問題の写真", m.problemHint, onChange),
+      photoSection(photos.problem, "① 問題の写真", "どの教科でもOK。問題文・図・表がわかるように撮ってね（何まいでもOK）", onChange),
       photoSection(photos.answer, "② 答えの写真（あれば）", "塾の模範解答。きみには見せずに、先生が答え合わせに使うよ", onChange),
       h("div", { class: "start-area" }, startBtn)),
   );
@@ -171,7 +148,8 @@ async function viewChat() {
   const session = await idb.get("current");
   if (isStale(seq)) return;
   if (!session) return go("#");
-  const m = MODES[session.mode];
+  const titleOf = () => { const k = subjectOf(session); return k ? `${SUBJECTS[k].emoji} ${SUBJECTS[k].label}` : "📷 写真で質問"; };
+  const backOf = () => (subjectOf(session) ? `#subject/${subjectOf(session)}` : "#");
   let pendingImage = null;
   let sending = false;
 
@@ -261,13 +239,16 @@ async function viewChat() {
     log.append(live);
     scrollDown();
     try {
-      const reply = await streamChat(session.apiMode || session.mode, session.messages, (full) => {
+      const reply = await streamChat(apiModeOf(session), session.messages, (full) => {
         const next = aiBubble(full, false, true);
         live.replaceWith(next);
         live = next;
         scrollDown();
-      }, session.mode, session.theme || "");
+      }, subjectOf(session) || "photo", session.theme || "");
       session.messages.push({ role: "assistant", content: reply });
+      // 写真で質問：AIが返事に付けた教科タグで、教科を決める
+      const tagged = parseReply(reply).subject;
+      if (tagged && !subjectOf(session)) { session.subject = tagged; titleEl.textContent = titleOf(); updateSimBtn(); }
       await idb.set("current", session);
       saveSessionProgress(session);
       renderLog();
@@ -289,7 +270,7 @@ async function viewChat() {
     try { record = await summarizeSession(session); } catch (e) { error = e.message; }
     saveSessionProgress(session); // 会話の中身（返事がまだない場合も含めて）を保存
     const saved = upsertRecord({
-      id: session.id, kind: "chat", mode: session.mode, startedAt: session.startedAt, endedAt: new Date().toISOString(),
+      id: session.id, kind: "chat", mode: apiModeOf(session), subject: record?.subject ?? subjectOf(session), startedAt: session.startedAt, endedAt: new Date().toISOString(),
       turns, hasPhotos: session.setup.problem + session.setup.answer > 0, seedLabel: session.seedLabel || null,
       inProgress: false, stoppedEarly: false,
       ...(record ?? { unit: "（記録の自動作成に失敗）", problem: "", questionType: "", stuckStage: "", nextFocus: "", stumbles: [], achieved: "", hintLevel: null, finalState: "未完成", parentAttention: "high", parentNote: `会話の記録を直接見てください（${error}）`, aiConcerns: "" }),
@@ -299,13 +280,18 @@ async function viewChat() {
       themeArt(themeKey, "theme-art small"),
       h("h3", {}, cheer("finish", themeKey)),
       h("p", {}, saved ? "今日の学習を記録したよ。「ふりかえり」でいつでも見られるよ。" : "記録の保存に失敗しました。おうちの人に伝えてね。"),
-      h("button", { class: "btn wide", onclick: () => { closeOverlay(); go(`#subject/${session.mode}`); } }, "OK")));
+      h("button", { class: "btn wide", onclick: () => { const k = record?.subject ?? subjectOf(session); closeOverlay(); go(k ? `#subject/${k}` : "#"); } }, "OK")));
   }
 
+  const simBtn = h("button", { class: "btn small plain", onclick: pickSim, title: "天体の図" }, "🔭");
+  const updateSimBtn = () => { const k = subjectOf(session); simBtn.hidden = !!k && k !== "rika"; };
+  updateSimBtn();
+  const bar = topbar(titleOf(), () => go(backOf()),
+    simBtn,
+    h("button", { class: "btn small", onclick: finish }, "おわる"));
+  const titleEl = bar.querySelector("h1");
   $app.replaceChildren(h("div", { class: "chat" },
-    topbar(`${m.emoji} ${m.label}`, `#subject/${session.mode}`,
-      session.mode === "rika-tentai" ? h("button", { class: "btn small plain", onclick: pickSim }, "🔭 図") : null,
-      h("button", { class: "btn small", onclick: finish }, "おわる")),
+    bar,
     log,
     pendingBar,
     h("div", { class: "composer" },
@@ -335,17 +321,18 @@ function route() {
   window.scrollTo(0, 0);
   const hash = location.hash || "#";
   if (hash.startsWith("#subject/")) return viewSubject(hash.slice(9));
-  if (hash.startsWith("#setup/")) return viewSetup(hash.slice(7));
+  if (hash === "#setup" || hash.startsWith("#setup/")) return viewSetup();
   if (hash.startsWith("#history/")) return viewHistory(decodeURIComponent(hash.slice(9)));
   if (hash === "#chat") return viewChat();
   if (hash === "#records") return viewRecords();
   if (hash === "#quiz") return viewQuiz();
   if (hash === "#quizmake") return viewQuizMake();
-  if (hash === "#sims") return viewSims();
+  if (hash === "#sims") return viewRika();
   if (hash === "#tool/kotoba") return viewKotoba();
   if (hash === "#tool/shakai") return viewShakaiQuiz();
-  if (hash === "#tool/tokushu") return viewTokushu();
-  if (hash.startsWith("#sim/")) { viewSims(); return openSim(hash.slice(5)); }
+  if (hash === "#tool/sansu" || hash === "#tool/tokushu") return viewSansu();
+  if (hash === "#tool/rika") return viewRika();
+  if (hash.startsWith("#sim/")) { viewRika(); return openSim(hash.slice(5)); }
   return viewHome();
 }
 

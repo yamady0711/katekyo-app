@@ -1,11 +1,16 @@
 // AIの使用量（トークン）と概算料金：おうちの人ページに表示する
-import { MODES, LS, lsGet, lsSet, h } from "./lib.js";
+import { SUBJECTS, LS, lsGet, lsSet, h } from "./lib.js";
 
 // Claude Opus 5.5 の料金（米ドル / 100万トークン）。料金が変わったらここを直す
 export const PRICE = { input: 4, output: 20, cacheWrite: 5, cacheRead: 0.2 };
 const BUDGET_KEY = "katekyo.budget";
 
-const LABELS = { ...Object.fromEntries(Object.entries(MODES).map(([k, m]) => [k, m.label])) };
+// 使用量は教科ごとに集計（前のバージョンの記録のキーも教科名で表示）
+const LABELS = {
+  ...Object.fromEntries(Object.entries(SUBJECTS).map(([k, m]) => [k, m.label])),
+  photo: "写真で質問（教科未定）",
+  "kokugo-kijutsu": "国語", "sansu-baai": "算数", "rika-tentai": "理科", chiri: "社会",
+};
 
 export const costOf = (e) =>
   (e.input * PRICE.input + e.output * PRICE.output + e.cacheWrite * PRICE.cacheWrite + e.cacheRead * PRICE.cacheRead) / 1e6;
@@ -56,8 +61,9 @@ export function usageSection() {
     const dayMax = Math.max(...days.map((d) => d.cost));
 
     // 科目別（今月）
+    const LEGACY = { "kokugo-kijutsu": "kokugo", "sansu-baai": "sansu", "rika-tentai": "rika", chiri: "shakai" };
     const byMode = Object.entries(
-      month.reduce((acc, e) => { (acc[e.mode] ??= []).push(e); return acc; }, {}),
+      month.reduce((acc, e) => { (acc[LEGACY[e.mode] ?? e.mode] ??= []).push(e); return acc; }, {}),
     ).map(([mode, es]) => { const t = sum(es); return { mode, t, cost: costOf(t) }; }).sort((a, b) => b.cost - a.cost);
     const modeMax = Math.max(0, ...byMode.map((x) => x.cost));
 
@@ -75,7 +81,7 @@ export function usageSection() {
       h("h3", {}, "直近14日（1日ごとの概算）"),
       h("div", { class: "ubars" }, days.map((d) => barRow(d.label, d.cost, dayMax, d.cost ? usd(d.cost) : "—",
         `${d.label}：${usd(d.cost)}（入力 ${tok(d.t.input)}・出力 ${tok(d.t.output)}・キャッシュ読み ${tok(d.t.cacheRead)}・呼び出し ${d.t.calls}回）`))),
-      h("h3", {}, "科目別（今月）"),
+      h("h3", {}, "教科別（今月）"),
       byMode.length
         ? h("div", { class: "ubars" }, byMode.map((x) => barRow(LABELS[x.mode] ?? x.mode, x.cost, modeMax,
             `${usd(x.cost)}（${x.t.calls}回）`, `入力 ${tok(x.t.input)}・出力 ${tok(x.t.output)}・キャッシュ書き ${tok(x.t.cacheWrite)}・キャッシュ読み ${tok(x.t.cacheRead)}`)))

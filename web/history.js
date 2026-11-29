@@ -1,7 +1,7 @@
 // ふりかえり（子ども向け）と、記録（おうちの人向け）
 import { WORKER_URL } from "./config.js";
 import {
-  MODES, LS, lsGet, lsSet, idb, h, renderText, fmtDate, $app, confirmDialog, go, topbar, showImage,
+  SUBJECTS, subjectOf, subjectLabel, LS, lsGet, lsSet, idb, h, renderText, fmtDate, $app, confirmDialog, go, topbar, showImage,
   getRecords, findRecord, deleteRecord, startSession, nav, isStale,
 } from "./lib.js";
 import { usageSection, overBudget } from "./usage.js";
@@ -22,7 +22,7 @@ export function historyRow(r, currentId = null) {
   const label = progressLabel(r, currentId);
   const title = isQuiz ? `${r.unit || "クイズ"} ${r.score}/${r.total}問正解` : r.unit || "（記録）";
   const sub = isQuiz
-    ? (r.wrong?.length ? `まちがえた：${r.wrong.map((w) => w.answer).slice(0, 3).join("、")}` : r.total ? "全問正解！" : "")
+    ? (r.wrong?.length ? `まちがえた：${r.wrong.map((w) => w.answer).slice(0, 3).join("、")}` : r.total && r.score === r.total ? "全問正解！" : "")
     : (r.nextFocus ? `つぎ：${r.nextFocus}` : r.achieved || "");
   const icon = isQuiz ? "🃏" : r.inProgress ? "⏸" : STATE_ICON[r.finalState] ?? "📄";
   return h("button", { class: "history-row", onclick: () => go(r.inProgress && r.id === currentId ? "#chat" : `#history/${encodeURIComponent(r.id)}`) },
@@ -46,8 +46,9 @@ function conversation(r) {
 export async function viewHistory(id) {
   const r = findRecord(id);
   if (!r) return go("#");
-  const m = MODES[r.mode] ?? { label: r.mode, emoji: "📄" };
-  const back = `#subject/${r.mode}`;
+  const subj = subjectOf(r);
+  const m = SUBJECTS[subj] ?? { label: "教科未定", emoji: "📷" };
+  const back = subj ? `#subject/${subj}` : "#";
   const body = h("div", { class: "page" });
   $app.replaceChildren(topbar(`${m.emoji} ふりかえり`, back), body);
 
@@ -76,7 +77,7 @@ export async function viewHistory(id) {
           h("div", { class: "unit" }, w.question),
           h("div", {}, "答え：", h("b", {}, w.answer), w.chosen ? h("span", { class: "muted" }, `（きみの答え：${w.chosen}）`) : null),
           w.why ? h("div", { class: "note" }, "💡 ", w.why) : null,
-          h("div", { class: "row" }, h("button", { class: "btn small", onclick: () => askWhy(w, r.mode, r.askMode ?? "chiri") }, "🤔 なぜ？を先生に聞く"))));
+          h("div", { class: "row" }, h("button", { class: "btn small", onclick: () => askWhy(w, subjectOf(r), r.askMode ?? "chiri") }, "🤔 なぜ？を先生に聞く"))));
       }
     }
     return;
@@ -110,22 +111,22 @@ async function retry(r, photos) {
   if (current && !(await confirmDialog("とちゅうの学習があるよ。この問題を始める？", "始める", "とちゅうの学習は、そこまで「ふりかえり」に記録されるよ"))) return;
   const n = photos.setup?.problem ?? photos.images.length;
   const toPhoto = (s) => ({ media_type: s.media_type, data: s.data });
-  await startSession(r.mode, { problem: photos.images.slice(0, n).map(toPhoto), answer: photos.images.slice(n).map(toPhoto) });
+  await startSession({ subject: subjectOf(r), apiMode: "photo", problem: photos.images.slice(0, n).map(toPhoto), answer: photos.images.slice(n).map(toPhoto) });
   go("#chat");
 }
 
 // クイズでまちがえた問題について、先生と「なぜ」を話す
 // askMode "chiri"：地理カード（地理の対話で）／"tool"：かんたんクイズ・特殊算（ふりかえり用のプロンプトで）
-export async function askWhy(w, mode = "chiri", askMode = "chiri") {
+export async function askWhy(w, subjectKey = "shakai", askMode = "chiri") {
+  const subject = SUBJECTS[subjectKey] ? subjectKey : subjectOf({ mode: subjectKey }) || "shakai";
   const current = await idb.get("current");
   if (current && !(await confirmDialog("とちゅうの学習があるよ。この問題を始める？", "始める", "とちゅうの学習は、そこまで「ふりかえり」に記録されるよ"))) return;
   if (askMode === "chiri") {
     const seedText = `【地理クイズでまちがえた問題】\n問題：${w.question}\n正解：${w.answer}\n${w.chosen ? `ぼくの答え：${w.chosen}\n` : ""}テキストにもとづく説明：${w.why || "（なし）"}\n\nなぜそうなるのか、いっしょに考えたいです。`;
-    await startSession("chiri", {}, { seedText, seedLabel: `クイズでまちがえた問題：${w.question}` });
+    await startSession({ subject: "shakai", apiMode: "chiri", seedText, seedLabel: `クイズでまちがえた問題：${w.question}` });
   } else {
-    const subject = MODES[mode]?.label ?? "";
-    const seedText = `【${subject}・${w.unit || "かんたんクイズ"}でまちがえた問題】\n問題：${w.question}\n正解：${w.answer}\n${w.chosen ? `ぼくの答え：${w.chosen}\n` : ""}アプリの解説：${w.why || "（なし）"}\n\nどうしてまちがえたのか、いっしょに考えたいです。`;
-    await startSession(mode, {}, { seedText, seedLabel: `まちがえた問題：${w.question}`, apiMode: "tool-help" });
+    const seedText = `【${subjectLabel(subject)}・${w.unit || "かんたんクイズ"}でまちがえた問題】\n問題：${w.question}\n正解：${w.answer}\n${w.chosen ? `ぼくの答え：${w.chosen}\n` : ""}アプリの解説：${w.why || "（なし）"}\n\nどうしてまちがえたのか、いっしょに考えたいです。`;
+    await startSession({ subject, apiMode: "tool-help", seedText, seedLabel: `まちがえた問題：${w.question}` });
   }
   go("#chat");
 }
@@ -142,7 +143,7 @@ export function viewRecords() {
     return h("div", { class: "record" },
       h("div", { class: "head" },
         h("span", { class: `badge ${r.parentAttention}` }, { high: "要確認", medium: "ヒントで完成", low: "自力でOK" }[r.parentAttention] ?? r.parentAttention),
-        h("span", { class: "badge mode" }, MODES[r.mode]?.label ?? r.mode),
+        h("span", { class: "badge mode" }, subjectLabel(subjectOf(r))),
         h("span", { class: "date" }, `${fmtDate(r.startedAt)}${isQuiz ? "" : `・${r.finalState}`}`),
         progressLabel(r) ? h("span", { class: "progress-tag" }, progressLabel(r)) : null),
       h("div", { class: "unit" }, isQuiz ? `${r.unit || "クイズ"} ${r.score}/${r.total}問正解` : r.unit),
@@ -163,10 +164,10 @@ export function viewRecords() {
 
   function draw() {
     const records = getRecords();
-    const shown = records.filter((r) => filter === "all" || r.parentAttention === filter || r.mode === filter);
+    const shown = records.filter((r) => filter === "all" || r.parentAttention === filter || subjectOf(r) === filter);
     filters.replaceChildren(...[
       ["all", `すべて (${records.length})`], ["high", "要確認"], ["medium", "ヒントで完成"], ["low", "自力"],
-      ...Object.entries(MODES).map(([k, m]) => [k, m.label]),
+      ...Object.entries(SUBJECTS).map(([k, m]) => [k, m.label]),
     ].map(([k, label]) => h("button", { class: `chip ${filter === k ? "on" : ""}`, onclick: () => { filter = k; draw(); } }, label)));
     list.replaceChildren(...(shown.length ? shown.map(card) : [h("p", { class: "muted" }, "まだ記録はありません。")]));
   }

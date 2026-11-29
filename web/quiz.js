@@ -31,7 +31,7 @@ function shuffle(a) {
 export function viewQuiz(practice = false) {
   const deck = getDeck();
   if (!deck.length) {
-    $app.replaceChildren(topbar("🃏 地理クイズ", "#subject/chiri"), h("div", { class: "page" },
+    $app.replaceChildren(topbar("🃏 地理クイズ", "#tool/shakai"), h("div", { class: "page" },
       h("p", {}, "まだクイズカードがありません。"),
       h("button", { class: "btn wide", onclick: () => go("#quizmake") }, "➕ テキストからクイズを作る")));
     return;
@@ -41,7 +41,7 @@ export function viewQuiz(practice = false) {
     ? shuffle(deck).slice(0, SESSION_SIZE)
     : deck.filter((c) => c.due <= today).sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : a.box - b.box)).slice(0, SESSION_SIZE);
   if (!queue.length) {
-    $app.replaceChildren(topbar("🃏 地理クイズ", "#subject/chiri"), h("div", { class: "page center" },
+    $app.replaceChildren(topbar("🃏 地理クイズ", "#tool/shakai"), h("div", { class: "page center" },
       h("div", { class: "big-emoji" }, "🎉"),
       h("p", {}, "今日のクイズは、ぜんぶおわり！"),
       h("p", { class: "muted" }, "まちがえた問題や、時間がたった問題は、また出てくるよ。"),
@@ -50,7 +50,7 @@ export function viewQuiz(practice = false) {
   }
 
   runQuiz({
-    title: practice ? "🃏 練習クイズ" : "🃏 今日のクイズ", back: "#subject/chiri", cards: queue, mode: "chiri",
+    title: practice ? "🃏 練習クイズ" : "🃏 今日のクイズ", back: "#tool/shakai", cards: queue, subject: "shakai",
     unitLabel: practice ? "地理クイズ（練習）" : "地理クイズ", askMode: "chiri",
     onAnswer: (card, correct) => {
       if (practice && correct) return; // 練習では、正解しても間隔はのばさない
@@ -69,7 +69,7 @@ export function viewQuiz(practice = false) {
 // cards: [{ id, question, answer, wrongChoices, why, unit }]
 // askMode: "chiri"（地理の対話で「なぜ」）または "tool"（かんたんクイズのふりかえり）
 
-export function runQuiz({ title, back, cards, mode, unitLabel, onAnswer = () => {}, askMode = "tool" }) {
+export function runQuiz({ title, back, cards, subject, unitLabel, onAnswer = () => {}, askMode = "tool" }) {
   const queue = [...cards];
   const total = queue.length;
   const results = new Map(); // id → { correct, chosen }（1回目の答え）
@@ -91,7 +91,7 @@ export function runQuiz({ title, back, cards, mode, unitLabel, onAnswer = () => 
   function saveProgress() {
     const answered = queue.slice(0, total).filter((c) => results.has(c.id));
     const wrong = wrongOf(answered);
-    saveQuizRecord({ id: recId, mode, unitLabel, askMode, startedAt, score: answered.length - wrong.length, total: answered.length, wrong, partial: true, plannedTotal: total });
+    saveQuizRecord({ id: recId, subject, unitLabel, askMode, startedAt, score: answered.length - wrong.length, total: answered.length, wrong, partial: true, plannedTotal: total });
   }
 
   function show() {
@@ -141,17 +141,17 @@ export function runQuiz({ title, back, cards, mode, unitLabel, onAnswer = () => 
 
   function finish() {
     const wrong = wrongOf(queue.slice(0, total));
-    showQuizResult({ id: recId, mode, unitLabel, askMode, back, startedAt, score: total - wrong.length, total, wrong, body });
+    showQuizResult({ id: recId, subject, unitLabel, askMode, back, startedAt, score: total - wrong.length, total, wrong, body });
   }
 
   show();
 }
 
 // クイズ・特殊算の記録を保存する（同じ id なら上書き）
-export function saveQuizRecord({ id, mode, unitLabel, askMode, startedAt, score, total, wrong, partial = false, plannedTotal = total }) {
+export function saveQuizRecord({ id, subject, unitLabel, askMode, startedAt, score, total, wrong, partial = false, plannedTotal = total }) {
   const rate = total ? score / total : 0;
   upsertRecord({
-    id, kind: "quiz", mode, askMode, startedAt, endedAt: new Date().toISOString(),
+    id, kind: "quiz", subject, mode: askMode === "chiri" ? "chiri" : "tool", askMode, startedAt, endedAt: new Date().toISOString(),
     unit: unitLabel, score, total, wrong, partial, plannedTotal,
     stumbles: wrong.map((w) => `${w.question} → ${w.answer}（答え：${w.chosen ?? "—"}）`),
     finalState: !partial && rate === 1 ? "自力で完成" : "未完成",
@@ -161,9 +161,9 @@ export function saveQuizRecord({ id, mode, unitLabel, askMode, startedAt, score,
 }
 
 // 結果を記録して表示する（特殊算れんしゅうでも使う）
-export function showQuizResult({ id = newId(), mode, unitLabel, askMode, back, startedAt, score, total, wrong, body }) {
+export function showQuizResult({ id = newId(), subject, unitLabel, askMode, back, startedAt, score, total, wrong, body }) {
   const rate = score / total;
-  saveQuizRecord({ id, mode, unitLabel, askMode, startedAt, score, total, wrong, partial: false });
+  saveQuizRecord({ id, subject, unitLabel, askMode, startedAt, score, total, wrong, partial: false });
   body.replaceChildren(
     h("div", { class: "center" },
       themeArt(undefined, "theme-art small"),
@@ -174,7 +174,7 @@ export function showQuizResult({ id = newId(), mode, unitLabel, askMode, back, s
       h("div", { class: "unit" }, w.question),
       h("div", {}, "答え：", h("b", {}, w.answer)),
       w.why ? h("div", { class: "note" }, "💡 ", w.why) : null,
-      h("div", { class: "row" }, h("button", { class: "btn small", onclick: () => askWhy(w, mode, askMode) }, "🤔 なぜ？を先生に聞く")))),
+      h("div", { class: "row" }, h("button", { class: "btn small", onclick: () => askWhy(w, subject, askMode) }, "🤔 なぜ？を先生に聞く")))),
     h("button", { class: "btn wide", style: "margin-top:16px", onclick: () => go(back) }, "おわる"));
   window.scrollTo(0, 0);
 }
@@ -200,7 +200,7 @@ export function viewQuizMake() {
       content.push({ type: "text", text: "この塾テキストのページから、クイズカードを作ってください。" });
       const res = await api("/api/quiz", { mode: "chiri", messages: [{ role: "user", content }] });
       const data = await res.json();
-      logUsage("chiri", data.usage);
+      logUsage("shakai", data.usage);
       closeOverlay();
       review(data);
     } catch (e) {
@@ -223,7 +223,7 @@ export function viewQuizMake() {
       });
       saveDeck(deck);
       toast(`${keep.filter(Boolean).length}枚のカードを保存したよ`);
-      go("#subject/chiri");
+      go("#tool/shakai");
     };
     result.replaceChildren(
       h("h2", {}, `できたカード（${cards.length}枚）`),
@@ -254,7 +254,7 @@ export function viewQuizMake() {
   }
 
   $app.replaceChildren(
-    topbar("➕ クイズを作る", "#subject/chiri"),
+    topbar("➕ クイズを作る", "#tool/shakai"),
     h("div", { class: "page" },
       photoSection(photos, "塾テキストのページ", "工業・農業などのページを撮ってね（何まいでもOK）。写っている内容だけからクイズを作るよ", onChange),
       h("div", { class: "start-area" }, makeBtn),

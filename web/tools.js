@@ -1,10 +1,13 @@
-// すぐできるツール（写真なし）：ことばクイズ・社会クイズ・特殊算れんしゅう
-import { LS, lsGet, lsSet, h, $app, go, topbar, confirmDialog, newId } from "./lib.js";
+// すぐできるツール（写真なし）：国語ことばクイズ・算数れんしゅう・理科（天体の図・クイズ）・社会クイズ
+import { LS, lsGet, lsSet, h, $app, go, topbar, confirmDialog, newId, openSim } from "./lib.js";
+import { SIMS } from "./sims/index.js";
+import { dueCount } from "./quiz.js";
 import { runQuiz, showQuizResult, saveQuizRecord } from "./quiz.js";
 import { cheer } from "./themes.js";
 import { KOKUGO, KOKUGO_CATS } from "./data/kokugo.js";
 import { SHAKAI, SHAKAI_CATS } from "./data/shakai.js";
-import { makeProblem, TOKUSHU_TYPES } from "./data/tokushu.js";
+import { makeProblem, SANSU_GROUPS } from "./data/tokushu.js";
+import { RIKA, RIKA_CATS } from "./data/rika.js";
 
 const QUIZ_SIZE = 10;
 const DRILL_SIZE = 5;
@@ -38,25 +41,28 @@ function pickQuestions(items, onlyWeak) {
 
 // ============ 4択クイズの選択画面（国語・社会で共通） ============
 
-function quizMenu({ title, emoji, bank, cats, mode, label, hash, note }) {
+function quizMenu({ title, emoji, bank, cats, subject, label, hash, note, extra = null }) {
   const stats = getStats();
   const start = (cat, onlyWeak = false) => {
     const items = cat === "all" ? bank : bank.filter((q) => q.cat === cat);
     const picked = pickQuestions(items, onlyWeak);
     if (!picked.length) return alert("まちがえた問題はありません！");
-    const catLabel = cat === "all" ? "ぜんぶ" : cats.find((c) => c[0] === cat)[1];
+    const short = (name) => name.replace(/（.*）$/, ""); // 「物理（力・電気…）」→「物理」
+    const catLabel = cat === "all" ? "ぜんぶ" : short(cats.find((c) => c[0] === cat)[1]);
     runQuiz({
-      title: `${emoji} ${title}`, back: hash, mode, askMode: "tool",
+      title: `${emoji} ${title}`, back: hash, subject, askMode: "tool",
       unitLabel: `${label}（${onlyWeak ? "まちがえた問題" : catLabel}）`,
-      cards: picked.map((q) => ({ id: q.id, question: q.q, answer: q.a, wrongChoices: q.w, why: q.why, unit: cats.find((c) => c[0] === q.cat)[1] })),
+      cards: picked.map((q) => ({ id: q.id, question: q.q, answer: q.a, wrongChoices: q.w, why: q.why, unit: short(cats.find((c) => c[0] === q.cat)[1]) })),
       onAnswer: (card, correct) => record(card.id, correct),
     });
   };
   const weakCount = bank.filter((q) => isWeak(stats, q.id)).length;
   const seen = bank.filter((q) => stats[q.id]).length;
   $app.replaceChildren(
-    topbar(`${emoji} ${title}`, () => (history.length > 1 ? history.back() : go("#"))),
+    topbar(`${emoji} ${title}`, "#"),
     h("div", { class: "page" },
+      extra,
+      extra ? h("h2", {}, "クイズ") : null,
       h("p", { class: "muted" }, `1回${QUIZ_SIZE}問。まちがえた問題は、あとでまた出やすくなるよ。（${bank.length}問中 ${seen}問にちょうせん済み）`),
       h("div", { class: "actions" },
         cats.map(([key, name]) => h("button", { class: "big-action plain-action", onclick: () => start(key) },
@@ -69,39 +75,56 @@ function quizMenu({ title, emoji, bank, cats, mode, label, hash, note }) {
 }
 
 export function viewKotoba() {
-  quizMenu({ title: "ことばクイズ", emoji: "🔤", bank: KOKUGO, cats: KOKUGO_CATS, mode: "kokugo-kijutsu", label: "ことばクイズ", hash: "#tool/kotoba" });
+  quizMenu({ title: "国語 ことばクイズ", emoji: "🔤", bank: KOKUGO, cats: KOKUGO_CATS, subject: "kokugo", label: "ことばクイズ", hash: "#tool/kotoba" });
 }
 
 export function viewShakaiQuiz() {
-  quizMenu({ title: "社会クイズ", emoji: "🗺️", bank: SHAKAI, cats: SHAKAI_CATS, mode: "chiri", label: "社会クイズ", hash: "#tool/shakai",
+  const due = dueCount();
+  const extra = h("div", { class: "actions" },
+    h("h2", { style: "margin-top:0" }, "塾テキストの地理カード"),
+    h("button", { class: "big-action chiri", onclick: () => go("#quiz") }, h("span", { class: "emoji" }, "🃏"),
+      h("span", {}, h("b", {}, due ? `今日の地理カード（${due}問）` : "地理カード"), h("span", { class: "muted" }, "テキストから作ったカード。まちがえた問題は、間をあけてまた出るよ"))),
+    h("button", { class: "link-row", onclick: () => go("#quizmake") }, h("span", { class: "emoji" }, "➕"),
+      h("span", {}, h("b", {}, "テキストからカードを作る"), h("span", { class: "muted" }, "塾テキストのページを撮ると、クイズカードができる"))));
+  quizMenu({ title: "社会クイズ", emoji: "🗺️", bank: SHAKAI, cats: SHAKAI_CATS, subject: "shakai", label: "社会クイズ", hash: "#tool/shakai", extra,
     note: "生産量の順位など、年によって変わる統計は入れていません。統計は塾テキストの数字で覚えよう。" });
 }
 
-// ============ 特殊算れんしゅう ============
+export function viewRika() {
+  const extra = h("div", { class: "actions" },
+    h("h2", { style: "margin-top:0" }, "天体の図（月・太陽・星）"),
+    ...Object.entries(SIMS).map(([key, sim]) => h("button", { class: "link-row", onclick: () => openSim(key) },
+      h("span", { class: "emoji" }, sim.emoji), h("span", {}, h("b", {}, sim.title), h("span", { class: "muted" }, sim.desc)))));
+  quizMenu({ title: "理科", emoji: "🔬", bank: RIKA, cats: RIKA_CATS, subject: "rika", label: "理科クイズ", hash: "#tool/rika", extra });
+}
 
-export function viewTokushu() {
+// ============ 算数れんしゅう（特殊算・場合の数・規則性） ============
+
+export function viewSansu() {
   $app.replaceChildren(
-    topbar("🧮 特殊算れんしゅう", () => (history.length > 1 ? history.back() : go("#"))),
+    topbar("🧮 算数れんしゅう", "#"),
     h("div", { class: "page" },
       h("p", { class: "muted" }, `1回${DRILL_SIZE}問。数字は毎回かわるよ。こまったら「ヒント」をおしてね。`),
-      h("div", { class: "actions" },
-        [...TOKUSHU_TYPES, ["mix", "いろいろまぜる"]].map(([key, name]) =>
-          h("button", { class: "big-action plain-action", onclick: () => drill(key, name) },
-            h("span", { class: "emoji" }, key === "mix" ? "🔀" : "▶"), h("span", {}, h("b", {}, name)))))),
+      ...SANSU_GROUPS.map(([g, gName, types]) => h("div", { class: "drill-group" },
+        h("h2", {}, gName),
+        h("div", { class: "drill-grid" },
+          [...types, [`mix:${g}`, "いろいろまぜる"]].map(([key, name]) =>
+            h("button", { class: `drill-btn ${key.startsWith("mix:") ? "mix" : ""}`, onclick: () => drill(key, name, gName) },
+              key.startsWith("mix:") ? "🔀 " : "", name)))))),
   );
 }
 
-function drill(type, typeName) {
+function drill(type, typeName, groupName = "特殊算") {
   const problems = Array.from({ length: DRILL_SIZE }, () => makeProblem(type));
   const results = [];
   let index = 0;
   const startedAt = new Date().toISOString();
   const recId = newId();
-  const unitLabel = `特殊算（${typeName}）`;
+  const unitLabel = `${groupName}（${typeName}）`;
   const body = h("div", { class: "page quiz" });
   $app.replaceChildren(topbar(`🧮 ${typeName}`, async () => {
-    if (!results.length) return go("#tool/tokushu");
-    if (await confirmDialog("れんしゅうをやめる？", "やめる", "ここまでの結果は「ふりかえり」に記録されるよ")) go("#tool/tokushu");
+    if (!results.length) return go("#tool/sansu");
+    if (await confirmDialog("れんしゅうをやめる？", "やめる", "ここまでの結果は「ふりかえり」に記録されるよ")) go("#tool/sansu");
   }), body);
 
   const wrongList = () => results.filter((r) => !r.correct).map((r) => ({
@@ -143,7 +166,7 @@ function drill(type, typeName) {
       const correct = v === p.answer && !p.firstWrong;
       results.push({ p, correct, chosen: p.firstWrong ?? v, hints: hintsShown });
       const w = wrongList(); // 1問ごとに「とちゅうまで」の記録を保存
-      saveQuizRecord({ id: recId, mode: "sansu-baai", unitLabel, askMode: "tool", startedAt, score: results.length - w.length, total: results.length, wrong: w, partial: true, plannedTotal: problems.length });
+      saveQuizRecord({ id: recId, subject: "sansu", unitLabel, askMode: "tool", startedAt, score: results.length - w.length, total: results.length, wrong: w, partial: true, plannedTotal: problems.length });
       [input, checkBtn, hintBtn, giveUpBtn].forEach((x) => (x.disabled = true));
       feedback.replaceChildren(
         h("div", { class: `feedback ${v === p.answer ? "ok" : "ng"}` },
@@ -161,6 +184,7 @@ function drill(type, typeName) {
         h("span", { class: "muted" }, `${index + 1} / ${problems.length}`)),
       h("div", { class: "muted" }, p.title),
       h("div", { class: "question" }, p.q),
+      p.figure ? h("img", { class: "problem-figure", alt: "問題の図", src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(p.figure)}` }) : null,
       h("div", { class: "answer-row" }, input, h("span", { class: "unit" }, p.unit), checkBtn),
       h("div", { class: "row" }, hintBtn, giveUpBtn),
       hintBox,
@@ -174,7 +198,7 @@ function drill(type, typeName) {
     else {
       const wrong = wrongList();
       showQuizResult({
-        id: recId, mode: "sansu-baai", unitLabel, askMode: "tool", back: "#tool/tokushu", startedAt,
+        id: recId, subject: "sansu", unitLabel, askMode: "tool", back: "#tool/sansu", startedAt,
         score: results.length - wrong.length, total: results.length, wrong, body,
       });
     }
