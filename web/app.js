@@ -94,23 +94,15 @@ async function viewSubject(key) {
   const current = await idb.get("current");
   if (isStale(seq)) return;
   const records = getRecords().filter((r) => (isOther ? !subjectOf(r) : subjectOf(r) === key));
-  const tool = TOOLS.find((t) => t.subject === key);
   const title = isOther ? "📷 教科がまだ決まっていない学習" : `${SUBJECTS[key].emoji} ${SUBJECTS[key].label}のふりかえり`;
 
+  // ふりかえりは「これまでの履歴を見る」だけの画面（問題を解く・写真を撮るのはホームから）
   $app.replaceChildren(
     topbar(title, "#"),
     h("div", { class: "page" },
-      current && (isOther ? !subjectOf(current) : subjectOf(current) === key) ? resumeBanner(current, () => viewSubject(key)) : null,
-      tool ? h("div", { class: "actions" },
-        h("button", { class: "link-row", onclick: () => go(tool.hash) }, h("span", { class: "emoji" }, tool.emoji),
-          h("span", {}, h("b", {}, `${tool.name}（写真なし）`), h("span", { class: "muted" }, tool.desc))),
-        h("button", { class: "link-row", onclick: startPhoto }, h("span", { class: "emoji" }, "📷"),
-          h("span", {}, h("b", {}, "写真で問題を聞く"), h("span", { class: "muted" }, "どの教科の問題でもOK")))) : null,
-      h("h2", {}, "ふりかえり"),
-      h("p", { class: "muted" }, "写真で聞いた学習も、すぐできるのクイズ・れんしゅうも、ここに残るよ。"),
       records.length
         ? h("div", { class: "history-list" }, records.map((r) => historyRow(r, current?.id)))
-        : h("p", { class: "muted" }, "まだ記録はありません。")),
+        : h("p", { class: "muted" }, "まだ記録はありません。写真で聞いた学習も、すぐできるのクイズ・れんしゅうも、ここに残るよ。")),
   );
 }
 

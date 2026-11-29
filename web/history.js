@@ -25,7 +25,7 @@ export function historyRow(r, currentId = null) {
     ? (r.wrong?.length ? `まちがえた：${r.wrong.map((w) => w.answer).slice(0, 3).join("、")}` : r.total && r.score === r.total ? "全問正解！" : "")
     : (r.nextFocus ? `つぎ：${r.nextFocus}` : r.achieved || "");
   const icon = isQuiz ? "🃏" : r.inProgress ? "⏸" : STATE_ICON[r.finalState] ?? "📄";
-  return h("button", { class: "history-row", onclick: () => go(r.inProgress && r.id === currentId ? "#chat" : `#history/${encodeURIComponent(r.id)}`) },
+  return h("button", { class: "history-row", onclick: () => go(`#history/${encodeURIComponent(r.id)}`) },
     h("span", { class: "icon" }, icon),
     h("span", { class: "main" },
       h("span", { class: "date" }, fmtDate(r.startedAt), label ? h("span", { class: "progress-tag" }, label) : null),
