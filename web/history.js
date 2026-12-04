@@ -106,14 +106,20 @@ export async function viewHistory(id) {
   body.append(h("h2", {}, "会話"), conversation(r));
 }
 
-async function retry(r, photos) {
+export async function retry(r, photos = null) {
+  photos = photos ?? (await idb.get(`photos:${r.id}`));
+  if (!photos?.images?.length) return alert("この問題の写真が見つかりませんでした");
   const current = await idb.get("current");
   if (current && !(await confirmDialog("とちゅうの学習があるよ。この問題を始める？", "始める", "とちゅうの学習は、そこまで「ふりかえり」に記録されるよ"))) return;
   const n = photos.setup?.problem ?? photos.images.length;
   const toPhoto = (s) => ({ media_type: s.media_type, data: s.data });
-  await startSession({ subject: subjectOf(r), apiMode: "photo", problem: photos.images.slice(0, n).map(toPhoto), answer: photos.images.slice(n).map(toPhoto) });
+  await startSession({ subject: subjectOf(r), apiMode: "photo", problem: photos.images.slice(0, n).map(toPhoto), answer: photos.images.slice(n).map(toPhoto), retryOf: r.id });
   go("#chat");
 }
+
+// 写真で聞いた問題のうち、自力で解けなかったもの（「もう一度」のリスト）
+export const photoRetryList = (subject) => getRecords().filter((r) =>
+  r.kind === "chat" && r.hasPhotos && !r.cleared && !r.inProgress && r.finalState !== "自力で完成" && subjectOf(r) === subject);
 
 // クイズでまちがえた問題について、先生と「なぜ」を話す
 // askMode "chiri"：地理カード（地理の対話で）／"tool"：かんたんクイズ・特殊算（ふりかえり用のプロンプトで）

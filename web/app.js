@@ -8,6 +8,7 @@ import { viewHistory, viewRecords, historyRow } from "./history.js";
 import { viewQuiz, viewQuizMake } from "./quiz.js";
 import { viewKotoba, viewShakaiQuiz, viewSansu, viewRika } from "./tools.js";
 import { overBudget } from "./usage.js";
+import { viewReview, reviewTotal } from "./review.js";
 import { THEMES, THEME_KEYS, currentThemeKey, themeSetting, setThemeSetting, cheer, themeArt } from "./themes.js";
 
 // 写真なしですぐできるツール（教科ごとに1つ）
@@ -116,7 +117,7 @@ async function viewHome() {
       h("div", { class: "logo-wrap" },
         papaImg(),
         h("div", { class: "logo" }, "かてきょ")),
-      h("button", { class: "btn small plain", onclick: pickTheme }, "🎨 テーマ")),
+      h("button", { class: "btn small plain", onclick: pickTheme }, themeSetting() === "off" ? "🎨 テーマ：オフ" : "🎨 テーマ")),
     resumeBanner(current, viewHome),
     soudanBox(),
     h("div", { class: "photo-card" },
@@ -127,6 +128,13 @@ async function viewHome() {
         SUBJECT_KEYS.map((k) => h("button", { class: "photo-subject-btn", onclick: () => startPhoto(k) },
           h("span", { class: "emoji" }, SUBJECTS[k].emoji), SUBJECTS[k].label)),
         h("button", { class: "photo-subject-btn omakase", onclick: () => startPhoto() }, h("span", { class: "emoji" }, "🤖"), "おまかせ"))),
+    (() => {
+      const n = reviewTotal();
+      return h("button", { class: `review-entry ${n ? "" : "empty"}`, onclick: () => go("#review") },
+        h("span", { class: "emoji" }, "🔁"),
+        h("span", {}, h("b", {}, "まちがえた問題をもう一度"), h("span", { class: "desc" }, n ? `国語・算数・理科・社会あわせて ${n}問` : "今はないよ。まちがえた問題がここにたまるよ")),
+        n ? h("span", { class: "count-pill" }, String(n)) : null);
+    })(),
     h("h2", { class: "section-title" }, "すぐできる（写真なし）"),
     h("div", { class: "tool-grid" }, TOOLS.map(toolTile)),
     h("h2", { class: "section-title" }, "ふりかえり（教科ごと）"),
@@ -160,6 +168,8 @@ function pickTheme() {
   $overlay.replaceChildren(h("div", { class: "sheet" },
     h("div", { class: "topbar" }, h("h1", {}, "🎨 応援テーマを選ぼう"), h("button", { class: "btn small", onclick: closeOverlay }, "とじる")),
     h("div", { class: "body theme-picker" },
+      h("button", { class: `theme-option ${current === "off" ? "on" : ""}`, onclick: () => choose("off") },
+        h("span", { class: "daily-icon" }, "🚫"), h("b", {}, "オフ（テーマなし）"), h("span", { class: "muted" }, "励ましの言葉やイラストを出さない")),
       h("button", { class: `theme-option ${current === "daily" ? "on" : ""}`, onclick: () => choose("daily") },
         h("span", { class: "daily-icon" }, "🔀"), h("b", {}, "日がわり"), h("span", { class: "muted" }, "毎日ちがうテーマ")),
       THEME_KEYS.map((k) => h("button", { class: `theme-option ${current === k ? "on" : ""}`, onclick: () => choose(k) },
@@ -291,11 +301,12 @@ async function viewChat() {
     return h("div", { class: "ai-row" }, papaImg("papa-icon tiny"), el);
   }
 
-  const themeKey = THEMES[session.theme] ? session.theme : currentThemeKey();
-  const startBanner = h("div", { class: "msg theme-banner" }, `${THEMES[themeKey].emoji} ${cheer("start", themeKey)}`);
+  // テーマ：学習を始めたときのもの（オフで始めた学習は "" なのでオフのまま）
+  const themeKey = THEMES[session.theme] ? session.theme : session.theme === "" ? null : currentThemeKey();
+  const startBanner = themeKey ? h("div", { class: "msg theme-banner" }, `${THEMES[themeKey].emoji} ${cheer("start", themeKey)}`) : null;
 
   function renderLog() {
-    log.replaceChildren(startBanner, ...session.messages.map((msg, i) => bubbleFor(msg, i, i === session.messages.length - 1)));
+    log.replaceChildren(...(startBanner ? [startBanner] : []), ...session.messages.map((msg, i) => bubbleFor(msg, i, i === session.messages.length - 1)));
     scrollDown();
   }
 
@@ -370,10 +381,12 @@ async function viewChat() {
       inProgress: false, stoppedEarly: false,
       ...(record ?? { unit: "（記録の自動作成に失敗）", problem: "", questionType: "", stuckStage: "", nextFocus: "", stumbles: [], achieved: "", hintLevel: null, finalState: "未完成", parentAttention: "high", parentNote: `会話の記録を直接見てください（${error}）`, aiConcerns: "" }),
     });
+    // 「もう一度やる」で自力で解けたら、もとの問題を「もう一度」リストから外す
+    if (session.retryOf && record?.finalState === "自力で完成") upsertRecord({ id: session.retryOf, cleared: true });
     await idb.del("current");
     $overlay.replaceChildren(h("div", { class: "dialog" },
       themeArt(themeKey, "theme-art small"),
-      h("h3", {}, cheer("finish", themeKey)),
+      h("h3", {}, cheer("finish", themeKey) || "おつかれさま！"),
       h("p", {}, saved ? "今日の学習を記録したよ。「ふりかえり」でいつでも見られるよ。" : "記録の保存に失敗しました。おうちの人に伝えてね。"),
       h("button", { class: "btn wide", onclick: () => { const k = record?.subject ?? subjectOf(session); closeOverlay(); go(k ? `#subject/${k}` : "#"); } }, "OK")));
   }
@@ -422,6 +435,7 @@ function route() {
   if (hash.startsWith("#history/")) return viewHistory(decodeURIComponent(hash.slice(9)));
   if (hash === "#chat") return viewChat();
   if (hash === "#records") return viewRecords();
+  if (hash === "#review") return viewReview();
   if (hash === "#quiz") return viewQuiz();
   if (hash === "#quizmake") return viewQuizMake();
   if (hash === "#sims") return viewRika();

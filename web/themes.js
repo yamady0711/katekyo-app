@@ -133,23 +133,26 @@ export const THEMES = {
 
 export const THEME_KEYS = Object.keys(THEMES);
 
-// 選ばれたテーマ（「日がわり」のときは日付で決める）
+// 選ばれたテーマ。"daily"＝日がわり、"off"＝テーマなし（励ましの言葉もイラストも出さない）
 export function themeSetting() { try { return JSON.parse(localStorage.getItem(THEME_KEY)) || "daily"; } catch { return "daily"; } }
 export function setThemeSetting(v) { try { localStorage.setItem(THEME_KEY, JSON.stringify(v)); } catch {} }
 export function currentThemeKey() {
   const v = themeSetting();
+  if (v === "off") return null;
   if (THEMES[v]) return v;
   const d = new Date();
   const n = Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 86400000);
   return THEME_KEYS[n % THEME_KEYS.length];
 }
-export const currentTheme = () => THEMES[currentThemeKey()];
+export const currentTheme = () => THEMES[currentThemeKey()] ?? null;
 
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
-export const cheer = (kind, key = currentThemeKey()) => pick(THEMES[key][kind]);
+// テーマがオフ（key が null）のときは空文字
+export const cheer = (kind, key = currentThemeKey()) => (THEMES[key] ? pick(THEMES[key][kind]) : "");
 
-// イラスト要素（img にして SVG を安全に表示）
+// イラスト要素（img にして SVG を安全に表示）。テーマがオフなら null（何も表示しない）
 export function themeArt(key = currentThemeKey(), cls = "theme-art") {
+  if (!THEMES[key]) return null;
   const img = document.createElement("img");
   img.className = cls;
   img.alt = THEMES[key].sub;
