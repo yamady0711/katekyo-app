@@ -52,17 +52,32 @@ export function viewQuiz(practice = false) {
   runQuiz({
     title: practice ? "🃏 練習クイズ" : "🃏 今日のクイズ", back: "#tool/shakai", cards: queue, subject: "shakai",
     unitLabel: practice ? "地理クイズ（練習）" : "地理クイズ", askMode: "chiri",
-    onAnswer: (card, correct) => {
-      if (practice && correct) return; // 練習では、正解しても間隔はのばさない
-      const deck = getDeck();
-      const c = deck.find((x) => x.id === card.id);
-      if (!c) return;
-      if (correct) { c.box = Math.min((c.box ?? 0) + 1, INTERVALS.length - 1); c.right = (c.right ?? 0) + 1; }
-      else { c.box = 0; c.wrong = (c.wrong ?? 0) + 1; }
-      c.due = todayStr(correct ? INTERVALS[c.box] : 1);
-      saveDeck(deck);
-    },
+    onAnswer: deckAnswer(practice),
   });
+}
+
+// 地理カードの答えを記録する（正解で次に出すまでの日数をのばし、まちがいは翌日にもう一度）
+function deckAnswer(practice) {
+  return (card, correct) => {
+    if (practice && correct) return; // 練習では、正解しても間隔はのばさない
+    const deck = getDeck();
+    const c = deck.find((x) => x.id === card.id);
+    if (!c) return;
+    if (correct) { c.box = Math.min((c.box ?? 0) + 1, INTERVALS.length - 1); c.right = (c.right ?? 0) + 1; }
+    else { c.box = 0; c.wrong = (c.wrong ?? 0) + 1; }
+    c.lastWrong = !correct;
+    c.due = todayStr(correct ? INTERVALS[c.box] : 1);
+    saveDeck(deck);
+  };
+}
+
+// 最後にまちがえた地理カード
+const isDeckWrong = (c) => (c.lastWrong ?? (c.box === 0 && (c.wrong ?? 0) > 0));
+export const deckWrongCount = () => getDeck().filter(isDeckWrong).length;
+export function startDeckWrong(back = "#tool/shakai") {
+  const cards = shuffle(getDeck().filter(isDeckWrong)).slice(0, SESSION_SIZE);
+  if (!cards.length) return alert("まちがえたカードはありません！");
+  runQuiz({ title: "🃏 まちがえたカード", back, cards, subject: "shakai", unitLabel: "地理カード（まちがえたカード）", askMode: "chiri", onAnswer: deckAnswer(false) });
 }
 
 // ============ 4択クイズの共通部分（地理カード・ことばクイズ・社会クイズで使う） ============
@@ -118,8 +133,8 @@ export function runQuiz({ title, back, cards, subject, unitLabel, onAnswer = () 
       }
       if (!correct && !retried.has(card.id)) { retried.add(card.id); queue.push(card); }
       feedback.replaceChildren(h("div", { class: `feedback ${correct ? "ok" : "ng"}` },
-        h("div", { class: "big" }, correct ? `⭕ せいかい！ ${cheer("correct")}` : `❌ 答えは「${card.answer}」`),
-        correct ? null : h("div", { class: "cheer" }, cheer("wrong")),
+        h("div", { class: "big" }, correct ? `⭕ せいかい！ ${cheer("correct")}`.trim() : `❌ 答えは「${card.answer}」`),
+        correct || !cheer("wrong") ? null : h("div", { class: "cheer" }, cheer("wrong")),
         card.why ? h("div", {}, "💡 ", card.why) : null),
         h("button", { class: "btn wide", onclick: next }, index + 1 < queue.length ? "つぎへ" : "結果を見る"));
       feedback.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -168,7 +183,7 @@ export function showQuizResult({ id = newId(), subject, unitLabel, askMode, back
     h("div", { class: "center" },
       themeArt(undefined, "theme-art small"),
       h("div", { class: "score" }, `${total}問中 ${score}問 せいかい`),
-      h("div", { class: "cheer big-cheer" }, rate >= 0.7 ? cheer("finish") : cheer("wrong"))),
+      cheer("finish") ? h("div", { class: "cheer big-cheer" }, rate >= 0.7 ? cheer("finish") : cheer("wrong")) : null),
     wrong.length ? h("h2", {}, "まちがえた問題") : h("p", { class: "center" }, "全問正解！すごい！"),
     ...wrong.map((w) => h("div", { class: "record" },
       h("div", { class: "unit" }, w.question),

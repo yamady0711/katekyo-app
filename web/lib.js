@@ -4,7 +4,7 @@ import { SIMS } from "./sims/index.js";
 import { currentThemeKey } from "./themes.js";
 
 // アプリのバージョン。更新したら sw.js の VERSION と version.json も同じ値にする
-export const APP_VERSION = "2026-11-29d";
+export const APP_VERSION = "2026-12-04a";
 
 // ============ 設定・保存 ============
 
@@ -411,7 +411,8 @@ export function todayLine() {
 // subject：教科（写真で質問のときは、まだ決まっていないので null）
 // apiMode：photo（写真で質問）／chiri（地理クイズのなぜ）／tool-help（すぐできるの、まちがえた問題）
 // firstText：自由相談で子どもが打ちこんだ（またはボタンで選んだ）最初の相談
-export async function startSession({ subject = null, apiMode = "photo", problem = [], answer = [], seedText = null, seedLabel = null, firstText = null } = {}) {
+// retryOf：「もう一度やる」のときの、もとの記録の id（自力で解けたら、もとの問題を「もう一度」リストから外す）
+export async function startSession({ subject = null, apiMode = "photo", problem = [], answer = [], seedText = null, seedLabel = null, firstText = null, retryOf = null } = {}) {
   await closeCurrentSession(); // とちゅうの学習があれば、記録を残して閉じる
   const content = [];
   const ctx = historyContext(subject);
@@ -438,7 +439,8 @@ export async function startSession({ subject = null, apiMode = "photo", problem 
     setup: { problem: problem.length, answer: answer.length },
     seedLabel,
     firstText,
-    theme: currentThemeKey(), // 応援テーマ（学習の途中では変えない＝キャッシュが効く）
+    retryOf,
+    theme: currentThemeKey() || "", // 応援テーマ（オフなら ""）（学習の途中では変えない＝キャッシュが効く）
     messages: [{ role: "user", content }],
   };
   await idb.set("current", session);
