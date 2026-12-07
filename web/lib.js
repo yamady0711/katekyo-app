@@ -4,7 +4,7 @@ import { SIMS } from "./sims/index.js";
 import { currentThemeKey } from "./themes.js";
 
 // アプリのバージョン。更新したら sw.js の VERSION と version.json も同じ値にする
-export const APP_VERSION = "2026-12-04a";
+export const APP_VERSION = "2026-12-07a";
 
 // ============ 設定・保存 ============
 
@@ -330,6 +330,22 @@ export function historyContext(subject = null) {
     return "- " + parts.join("。");
   });
   return `【これまでの記録（参考）】\n${lines.join("\n")}`.slice(0, 1500);
+}
+
+// 会話は「子ども→先生→子ども…」と交互でないとAIに送れない。同じ役が続いていたら1つにまとめる
+export function normalizeMessages(msgs) {
+  const toBlocks = (c) => (typeof c === "string" ? [{ type: "text", text: c }] : c);
+  const out = [];
+  for (const m of msgs) {
+    const prev = out[out.length - 1];
+    if (prev && prev.role === m.role) {
+      if (m.role === "assistant") prev.content = `${typeof prev.content === "string" ? prev.content : toBlocks(prev.content).map((b) => b.text).join("\n")}\n\n${typeof m.content === "string" ? m.content : toBlocks(m.content).map((b) => b.text).join("\n")}`;
+      else prev.content = [...toBlocks(prev.content), ...toBlocks(m.content)];
+    } else {
+      out.push({ ...m });
+    }
+  }
+  return out;
 }
 
 // ============ 対話の学習を「とちゅう」でも記録する ============
