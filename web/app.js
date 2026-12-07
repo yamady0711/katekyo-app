@@ -2,7 +2,7 @@ import { SIMS, SIM_SUBJECT } from "./sims/index.js";
 import {
   APP_VERSION, SUBJECTS, SUBJECT_KEYS, subjectOf, subjectLabel, apiModeOf, idb, h, parseReply, renderText, fmtDate, shrinkImage, imgSrc, streamChat,
   $app, $overlay, closeOverlay, confirmDialog, openSim, setRouter, go, topbar, busyDialog, nav, isStale,
-  getRecords, upsertRecord, startSession, photoSection, saveSessionProgress, summarizeSession, closeCurrentSession,
+  getRecords, upsertRecord, startSession, photoSection, saveSessionProgress, summarizeSession, closeCurrentSession, normalizeMessages,
 } from "./lib.js";
 import { viewHistory, viewRecords, historyRow } from "./history.js";
 import { viewQuiz, viewQuizMake } from "./quiz.js";
@@ -244,6 +244,7 @@ async function viewChat() {
   const session = await idb.get("current");
   if (isStale(seq)) return;
   if (!session) return go("#");
+  session.messages = normalizeMessages(session.messages);
   const titleOf = () => {
     const k = subjectOf(session);
     if (apiModeOf(session) === "soudan") return k ? `💬 ${SUBJECTS[k].label}の相談` : "💬 なんでも相談";
@@ -296,7 +297,12 @@ async function viewChat() {
       if (t) el.append(h("button", { class: "sim-open", onclick: () => go(t.hash) }, `${t.emoji} ${t.name}をひらく`));
     }
     if (isLast && !streaming && choices.length) {
-      el.append(h("div", { class: "chips" }, choices.map((c) => h("button", { class: "chip", onclick: () => send(c) }, c))));
+      const chips = h("div", { class: "chips" }, choices.map((c) => h("button", { class: "chip", onclick: () => {
+        if (sending) return;
+        chips.querySelectorAll("button").forEach((b) => (b.disabled = true)); // 1つ押したら、ほかは押せなくする
+        send(c);
+      } }, c)));
+      el.append(chips);
     }
     return h("div", { class: "ai-row" }, papaImg("papa-icon tiny"), el);
   }
@@ -318,51 +324,57 @@ async function viewChat() {
 
   async function send(presetText) {
     if (sending) return;
-    const text = (presetText ?? textarea.value).trim();
-    const last = session.messages[session.messages.length - 1];
-    const needsRetry = last.role === "user";
-    if (!text && !pendingImage && !needsRetry) return;
-
-    if (text || pendingImage) {
-      const blocks = [];
-      if (pendingImage) blocks.push({ type: "image", source: { type: "base64", ...pendingImage } });
-      blocks.push({ type: "text", text: text || "（写真を送ります）" });
-      if (needsRetry) {
-        // 前の送信が失敗して user が続く場合は、1つのメッセージにまとめる
-        const prev = typeof last.content === "string" ? [{ type: "text", text: last.content }] : last.content;
-        last.content = [...prev, ...blocks];
-      } else {
-        session.messages.push({ role: "user", content: blocks });
-      }
-      textarea.value = ""; autosize();
-      pendingImage = null; pendingBar.hidden = true;
-      await idb.set("current", session);
-      saveSessionProgress(session);
-    }
-    renderLog();
+    // すぐに「送信中」にする（選択肢ボタンの連打で、同じ質問が2回送られるのを防ぐ）
     setSending(true);
-    let live = aiBubble("", false, true);
-    log.append(live);
-    scrollDown();
     try {
-      const reply = await streamChat(apiModeOf(session), session.messages, (full) => {
-        const next = aiBubble(full, false, true);
-        live.replaceWith(next);
-        live = next;
-        scrollDown();
-      }, subjectOf(session) || "photo", session.theme || "");
-      session.messages.push({ role: "assistant", content: reply });
-      // 写真で質問：AIが返事に付けた教科タグで、教科を決める
-      const tagged = parseReply(reply).subject;
-      if (tagged && !subjectOf(session)) { session.subject = tagged; titleEl.textContent = titleOf(); updateSimBtn(); }
-      await idb.set("current", session);
-      saveSessionProgress(session);
+      // 前のバージョンの不具合で、同じ役が続いてしまった会話を直す
+      session.messages = normalizeMessages(session.messages);
+      const text = (presetText ?? textarea.value).trim();
+      const last = session.messages[session.messages.length - 1];
+      const needsRetry = last.role === "user";
+      if (!text && !pendingImage && !needsRetry) return;
+
+      if (text || pendingImage) {
+        const blocks = [];
+        if (pendingImage) blocks.push({ type: "image", source: { type: "base64", ...pendingImage } });
+        blocks.push({ type: "text", text: text || "（写真を送ります）" });
+        if (needsRetry) {
+          // 前の送信が失敗して user が続く場合は、1つのメッセージにまとめる
+          const prev = typeof last.content === "string" ? [{ type: "text", text: last.content }] : last.content;
+          last.content = [...prev, ...blocks];
+        } else {
+          session.messages.push({ role: "user", content: blocks });
+        }
+        textarea.value = ""; autosize();
+        pendingImage = null; pendingBar.hidden = true;
+        await idb.set("current", session);
+        saveSessionProgress(session);
+      }
       renderLog();
-    } catch (e) {
-      renderLog();
-      log.append(h("div", { class: "msg err" }, e.message, h("div", {},
-        h("button", { class: "btn small", style: "margin-top:8px", onclick: () => send() }, "もう一度送る"))));
+      let live = aiBubble("", false, true);
+      log.append(live);
       scrollDown();
+      try {
+        const reply = await streamChat(apiModeOf(session), session.messages, (full) => {
+          const next = aiBubble(full, false, true);
+          live.replaceWith(next);
+          live = next;
+          scrollDown();
+        }, subjectOf(session) || "photo", session.theme || "");
+        session.messages.push({ role: "assistant", content: reply });
+        session.messages = normalizeMessages(session.messages);
+        // 写真で質問：AIが返事に付けた教科タグで、教科を決める
+        const tagged = parseReply(reply).subject;
+        if (tagged && !subjectOf(session)) { session.subject = tagged; titleEl.textContent = titleOf(); updateSimBtn(); }
+        await idb.set("current", session);
+        saveSessionProgress(session);
+        renderLog();
+      } catch (e) {
+        renderLog();
+        log.append(h("div", { class: "msg err" }, e.message, h("div", {},
+          h("button", { class: "btn small", style: "margin-top:8px", onclick: () => send() }, "もう一度送る"))));
+        scrollDown();
+      }
     } finally {
       setSending(false);
     }
