@@ -498,3 +498,11 @@ button.thumb { border: none; padding: 0; }
 .form-grid label { display: grid; }
 .text-input { border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: #fff; }
 .score-form .num-input, .score-form .text-input { font-size: 17px; font-weight: 400; text-align: left; padding: 10px; margin: 0; border-width: 1px; }
+.target-box { background: #eef8f2; border: 1px solid #c6e7d3; border-radius: 12px; padding: 10px 12px; margin: 10px 0; display: grid; gap: 6px; }
+.target-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; }
+.target-grid > div { background: #fff; border-radius: 10px; padding: 4px; display: grid; }
+.target-grid b { font-size: 18px; color: var(--sansu); }
+.score-subjects { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 15px; margin-top: 4px; }
+.score-subjects small { font-weight: 700; margin-left: 2px; }
+.score-subjects small.ok { color: var(--ok); }
+.score-subjects small.ng { color: var(--bad); }
