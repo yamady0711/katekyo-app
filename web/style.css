@@ -569,3 +569,18 @@ button.thumb { border: none; padding: 0; }
 .pt-guide { display: flex; justify-content: space-between; align-items: center; width: 100%; border: none; border-top: 1px solid var(--line); background: none; padding: 10px 2px 4px; color: var(--blue); font-weight: 700; font-size: 15px; text-align: left; }
 @media (max-width: 520px) { .pt-row summary { grid-template-columns: 1fr auto; } .pt-short { grid-column: 1 / -1; grid-row: 2; } }
 .big-action.kakomon-photo { margin-top: 22px; }
+
+/* ---------- おうちの人：志望校の出題傾向 ---------- */
+.trend-school { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; margin: 10px 0; }
+.trend-school > summary { cursor: pointer; font-size: 17px; padding: 4px 0; }
+.trend-subject h3 { font-size: 15px; margin: 12px 0 4px; }
+.trend-subject ul, .trend-sources { margin: 0; padding-left: 1.2em; font-size: 15px; }
+.trend-subject li, .trend-sources li { margin: 4px 0; }
+.trend-data { overflow-x: auto; margin: 6px 0; }
+.trend-data .md-table { font-size: 13px; }
+.trend-links { margin: 12px 0 4px; font-size: 14px; display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.trend-links a { color: var(--blue); }
+.src { display: inline-block; font-size: 11px; font-weight: 700; border-radius: 6px; padding: 0 6px; margin-left: 2px; vertical-align: 1px; white-space: nowrap; }
+.src-koe { background: #e6efff; color: #1d4fb0; } .src-res { background: #e3f6ec; color: #17785a; }
+.src-juku { background: #fff1d6; color: #9a6a00; } .src-sapix { background: #f1e6ff; color: #6a3fb5; } .src-nichi { background: #fde8e8; color: #c0392b; }
+.trend-data td, .trend-data th { white-space: nowrap; padding: 4px 8px; }

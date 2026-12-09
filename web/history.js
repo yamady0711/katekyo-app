@@ -222,6 +222,8 @@ export function viewRecords() {
     h("div", { class: "page" },
       overBudget() ? h("button", { class: "usage-alert over wide-alert", onclick: () => document.getElementById("usage")?.scrollIntoView({ behavior: "smooth" }) },
         "⚠️ 今月のAI使用量が目安をこえました（下の「AIの使用量」を見てください）") : null,
+      h("button", { class: "link-row", style: "margin-bottom:14px", onclick: () => go("#trends") },
+        h("span", { class: "emoji" }, "🏫"), h("span", {}, h("b", {}, "志望校の出題傾向（くわしく）"), h("span", { class: "muted" }, "4校の教科ごとの傾向・合格データ・情報元つき"))),
       filters, list,
       h("h2", { id: "usage" }, "AIの使用量"),
       usageSection(),
