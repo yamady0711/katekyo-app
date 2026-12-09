@@ -335,7 +335,7 @@ function targetBox(key) {
 export function viewSchools() {
   const adv = phaseAdvice();
   $app.replaceChildren(
-    topbar("🎯 志望校対策", "#"),
+    topbar("🎯 過去問（志望校対策）", "#"),
     h("div", { class: "page" },
       h("div", { class: "phase-box" },
         h("b", {}, `📅 ${adv.title}`),
