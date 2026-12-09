@@ -4,6 +4,7 @@ import {
   APP_VERSION, SUBJECTS, subjectOf, subjectLabel, LS, lsGet, lsSet, idb, h, renderText, fmtDate, $app, confirmDialog, go, topbar, showImage,
   getRecords, findRecord, deleteRecord, startSession, nav, isStale,
 } from "./lib.js";
+import { graphEl } from "./graph.js";
 import { usageSection, overBudget } from "./usage.js";
 
 const STATE_ICON = { "自力で完成": "🌟", "ヒントで完成": "⭕", "未完成": "🔁" };
@@ -36,7 +37,8 @@ export function historyRow(r, currentId = null) {
 function conversation(r) {
   if (r.log?.length) {
     return h("div", { class: "log static" }, r.log.map((x) =>
-      h("div", { class: `msg ${x.role === "user" ? "me" : "ai"}`, html: renderText(x.text || "") })));
+      h("div", { class: `msg ${x.role === "user" ? "me" : "ai"}` }, h("div", { html: renderText(x.text || "") }),
+        ...(x.graphs || []).map((g) => graphEl(g, h)))));
   }
   return h("pre", { class: "transcript" }, r.transcript || "（会話の記録はありません）");
 }

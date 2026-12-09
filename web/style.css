@@ -507,3 +507,9 @@ button.thumb { border: none; padding: 0; }
 .score-subjects small.ok { color: var(--ok); }
 .score-subjects small.ng { color: var(--bad); }
 .version-tag { font-size: 11px; color: var(--sub); text-align: right; margin: -12px 0 2px; opacity: .8; }
+
+/* ---------- AIの返事のグラフと表 ---------- */
+.graph-figure { display: block; width: 100%; max-width: 420px; margin: 10px 0 4px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.md-table { border-collapse: collapse; margin: 8px 0; font-size: 15px; background: #fff; }
+.md-table th, .md-table td { border: 1px solid #cfd6e4; padding: 4px 10px; text-align: center; }
+.md-table th { background: #eef3ff; font-weight: 700; }

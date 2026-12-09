@@ -4,7 +4,7 @@ import { SIMS } from "./sims/index.js";
 import { currentThemeKey } from "./themes.js";
 
 // アプリのバージョン。更新したら sw.js の VERSION と version.json も同じ値にする
-export const APP_VERSION = "2026-12-09e";
+export const APP_VERSION = "2026-12-09f";
 
 // ============ 設定・保存 ============
 
@@ -85,25 +85,46 @@ export function escapeHtml(s) {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
-// AIの返事からタグ（[[choices:...]] [[sim:...]] [[subject:...]] [[tool:...]]）を取り出し、本文を表示用にする
+// AIの返事からタグ（[[choices:...]] [[sim:...]] [[subject:...]] [[tool:...]] [[graph:...]]）を取り出し、本文を表示用にする
 export function parseReply(raw, streaming = false) {
   const choices = [];
   const sims = [];
   let subject = null;
   const tools = [];
-  let text = raw.replace(/\[\[(choices|sim|subject|tool):([^\]]*)\]\]/g, (_, kind, body) => {
-    if (kind === "choices") choices.push(...body.split("|").map((s) => s.trim()).filter(Boolean));
+  const graphs = []; // グラフのタグの中身（web/graph.js で描く）
+  let text = raw.replace(/\[\[(choices|sim|subject|tool|graph):([^\]]*)\]\]/g, (_, kind, body) => {
+    if (kind === "graph") { if (graphs.length < 3) graphs.push(body); }
+    else if (kind === "choices") choices.push(...body.split("|").map((s) => s.trim()).filter(Boolean));
     else if (kind === "subject") { if (SUBJECTS[body.trim()]) subject = body.trim(); }
     else if (kind === "tool") { if (["kotoba", "sansu", "rika", "shakai"].includes(body.trim())) tools.push(body.trim()); }
     else if (SIMS[body.trim()]) sims.push(body.trim());
     return "";
   });
   if (streaming) text = text.replace(/\[\[[^\]]*$/, ""); // 書きかけのタグは隠す
-  return { text: text.trim(), choices: choices.slice(0, 4), sims: [...new Set(sims)], subject, tools: [...new Set(tools)].slice(0, 2) };
+  return { text: text.trim(), choices: choices.slice(0, 4), sims: [...new Set(sims)], subject, tools: [...new Set(tools)].slice(0, 2), graphs };
 }
 
+// 本文を HTML にする（**太字**、改行、「|」で区切った表）
+const inline = (s) => escapeHtml(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+const isTableLine = (l) => /^\s*\|.*\|\s*$/.test(l);
+const isSepLine = (l) => /^\s*\|[\s:|-]+\|\s*$/.test(l) && l.includes("-");
+const cells = (l) => l.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
 export function renderText(text) {
-  return escapeHtml(text).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\n/g, "<br>");
+  // 文字で描いた図（``` で囲んだもの）は、記号だけの行を消して読みやすくする
+  const lines = text.replace(/^```.*$/gm, "").split("\n");
+  const out = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (isTableLine(lines[i]) && i + 1 < lines.length && (isTableLine(lines[i + 1]))) {
+      const rows = [];
+      while (i < lines.length && isTableLine(lines[i])) { if (!isSepLine(lines[i])) rows.push(cells(lines[i])); i++; }
+      i--;
+      const [head, ...body] = rows;
+      out.push(`<table class="md-table"><thead><tr>${head.map((c) => `<th>${inline(c)}</th>`).join("")}</tr></thead><tbody>${body.map((r) => `<tr>${r.map((c) => `<td>${inline(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`);
+    } else {
+      out.push(inline(lines[i]) + (i < lines.length - 1 ? "<br>" : ""));
+    }
+  }
+  return out.join("").replace(/(<br>)+(<table)/g, "<br>$2").replace(/(<\/table>)(<br>)+/g, "$1").replace(/(<br>){3,}/g, "<br><br>");
 }
 
 export const fmtDate = (iso) => {
@@ -373,6 +394,7 @@ export function saveSessionProgress(session, extra = {}) {
     ...textOnlyMessages(session).slice(1).map((x) => ({
       role: x.role,
       text: x.role === "assistant" ? parseReply(toText(x.content)).text : toText(x.content),
+      ...(x.role === "assistant" && parseReply(toText(x.content)).graphs.length ? { graphs: parseReply(toText(x.content)).graphs } : {}),
     })),
   ];
   const existing = findRecord(session.id);
