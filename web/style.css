@@ -406,10 +406,11 @@ button.thumb { border: none; padding: 0; }
   position: relative; background: #fff7e0; border-radius: 16px; padding: 10px 14px;
   font-weight: 700; font-size: 17px; line-height: 1.5;
 }
-/* 吹き出しのしっぽ（上のパパのアイコンの方へ） */
-.soudan-box::before {
-  content: ""; position: absolute; top: -12px; left: 26px; border: 12px solid transparent; border-top: 0;
-  border-bottom-color: var(--card);
+/* 吹き出しのしっぽ（左のパパのアイコンの方へ） */
+.soudan-talk .soudan-bubble { flex: 1; }
+.soudan-talk .soudan-bubble::before {
+  content: ""; position: absolute; left: -10px; bottom: 14px; border: 8px solid transparent; border-left: 0;
+  border-right: 10px solid #fff7e0;
 }
 .soudan-form { display: flex; gap: 8px; margin-top: 12px; align-items: flex-end; }
 .soudan-input { flex: 1; resize: none; border: 2px solid var(--line); border-radius: 12px; padding: 10px 12px; min-height: 52px; background: #fbfcff; }
@@ -513,3 +514,30 @@ button.thumb { border: none; padding: 0; }
 .md-table { border-collapse: collapse; margin: 8px 0; font-size: 15px; background: #fff; }
 .md-table th, .md-table td { border: 1px solid #cfd6e4; padding: 4px 10px; text-align: center; }
 .md-table th { background: #eef3ff; font-weight: 700; }
+
+/* ---------- 階層（パンくず）とホームボタン ---------- */
+.topwrap { position: sticky; top: 0; z-index: 5; }
+.topwrap .topbar { position: static; }
+.home-btn { font-size: 18px; padding: 4px 10px; }
+.crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; padding: 5px 14px 6px; background: #f3f6fc; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--sub); }
+.crumbs button { border: none; background: none; padding: 2px 4px; color: var(--blue); font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+.crumbs .sep { color: #9aa3b5; }
+.crumbs .here { font-weight: 700; color: var(--ink); padding: 2px 4px; }
+
+/* ---------- ホーム（3つの入り口） ---------- */
+.home-cards { display: grid; gap: 14px; margin-top: 16px; }
+.home-card {
+  display: flex; align-items: center; gap: 16px; width: 100%; text-align: left; border: none;
+  border-radius: 20px; padding: 22px 18px; min-height: 104px; color: #fff; box-shadow: 0 3px 12px rgba(20,30,60,.12);
+}
+.home-card .emoji { font-size: 40px; }
+.home-card-main { flex: 1; display: grid; gap: 2px; }
+.home-card-main b { font-size: 24px; letter-spacing: .03em; }
+.home-card .desc { font-size: 15px; opacity: .95; }
+.home-card .chev { font-size: 30px; opacity: .8; }
+.home-card .count-pill { background: #fff; color: var(--bad); font-weight: 800; border-radius: 999px; padding: 2px 12px; font-size: 16px; }
+.home-card.kakomon { background: linear-gradient(135deg, #1f3c88, #2f6fdf); }
+.home-card.soudan { background: linear-gradient(135deg, #e08a00, #f2b233); }
+.home-card.study { background: linear-gradient(135deg, #17785a, #27a777); }
+.home-foot { margin-top: 26px; text-align: center; }
+.link-small { border: none; background: none; color: var(--sub); font-size: 14px; text-decoration: underline; padding: 8px; }

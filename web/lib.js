@@ -4,7 +4,7 @@ import { SIMS } from "./sims/index.js";
 import { currentThemeKey } from "./themes.js";
 
 // アプリのバージョン。更新したら sw.js の VERSION と version.json も同じ値にする
-export const APP_VERSION = "2026-12-09g";
+export const APP_VERSION = "2026-12-09h";
 
 // ============ 設定・保存 ============
 
@@ -294,11 +294,33 @@ export const isStale = (seq) => seq !== nav.seq;
 export function setRouter(fn) { router = fn; }
 export function go(hash) { if (location.hash === hash) router(); else location.hash = hash; }
 
+// 階層（パンくず）：いまの画面の親たち [[名前, hash], …]。app.js が setCrumbs で教える
+let crumbFn = () => [];
+export function setCrumbs(fn) { crumbFn = fn; }
+const trailOf = (hash) => { try { return crumbFn(hash) || []; } catch { return []; } };
+
+// 画面の上の帯：「← もどる」・題名・右のボタン・🏠、その下にパンくず
+// back：もどる先。"#"（ふつう）なら、パンくずのすぐ上の画面にもどる。関数なら、同じ画面の中の一つ前（クイズのとちゅう など）
 export function topbar(title, back = "#", ...right) {
-  return h("div", { class: "topbar" },
-    h("button", { class: "btn small plain", onclick: () => (typeof back === "function" ? back() : go(back)) }, "← もどる"),
-    h("h1", {}, title), ...right);
+  const hash = location.hash || "#";
+  let trail = trailOf(hash);
+  // 同じ hash のまま中身が変わる画面（れんしゅうのとちゅう など）は、元の画面もパンくずに入れる
+  if (typeof back === "function" && pageNames[hash]) trail = [...trail, [pageNames[hash], hash]];
+  const backTo = back === "#" && trail.length ? trail[trail.length - 1][1] : back;
+  const bar = h("div", { class: "topbar" },
+    h("button", { class: "btn small plain", onclick: () => (typeof backTo === "function" ? backTo() : go(backTo)) }, "← もどる"),
+    h("h1", {}, title), ...right,
+    hash !== "#" ? h("button", { class: "btn small plain home-btn", title: "ホームへ", "aria-label": "ホームへ", onclick: () => go("#") }, "🏠") : null);
+  if (!trail.length) return h("div", { class: "topwrap" }, bar);
+  const crumbs = h("nav", { class: "crumbs", "aria-label": "いまいる場所" },
+    trail.flatMap(([name, to], i) => [i ? h("span", { class: "sep" }, "›") : null, h("button", { onclick: () => go(to) }, name)]),
+    h("span", { class: "sep" }, "›"), h("span", { class: "here" }, String(title).replace(/^\S+\s/, "")));
+  return h("div", { class: "topwrap" }, bar, crumbs);
 }
+// 画面の名前（パンくず用）。app.js が setPageNames で教える
+let pageNames = {};
+export function setPageNames(map) { pageNames = map; }
+export const pageName = (hash) => pageNames[hash] || pageNames[hash.replace(/\/[^/]*$/, "")] || "もどる";
 
 export function toast(msg) {
   const t = h("div", { class: "toast" }, msg);
