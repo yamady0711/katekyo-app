@@ -451,9 +451,8 @@ button.thumb { border: none; padding: 0; }
 .school-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .school-chip { font-size: 12px; background: rgba(255,255,255,.18); border-radius: 999px; padding: 2px 9px; }
 .school-chip.done { opacity: .45; text-decoration: line-through; }
-.phase-box { background: #eef4ff; border: 1px solid #cfdcf7; border-radius: 14px; padding: 12px 14px; margin-bottom: 14px; }
-.phase-box ul, .tips ul, .points { margin: 6px 0 4px; padding-left: 1.2em; }
-.phase-box li, .tips li, .points li { margin: 2px 0; }
+.tips ul, .points { margin: 6px 0 4px; padding-left: 1.2em; }
+.tips li, .points li { margin: 2px 0; }
 .school-list { display: grid; gap: 8px; }
 .school-row {
   display: flex; align-items: center; gap: 12px; width: 100%; text-align: left;

@@ -4,7 +4,7 @@ import { SIMS } from "./sims/index.js";
 import { currentThemeKey } from "./themes.js";
 
 // アプリのバージョン。更新したら sw.js の VERSION と version.json も同じ値にする
-export const APP_VERSION = "2026-12-09h";
+export const APP_VERSION = "2026-12-09i";
 
 // ============ 設定・保存 ============
 
@@ -461,12 +461,10 @@ export async function closeCurrentSession() {
     .catch(() => {});
 }
 
-// 今日の日付と、入試本番（2027年2月1日）までの日数
+// 今日の日付（入試までの日数は入れない：AIが日数を言って不安をあおらないように）
 export function todayLine() {
   const d = new Date();
-  const today = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  const days = Math.round((new Date(2027, 1, 1) - today) / 86400000);
-  return `【今日】${d.getMonth() + 1}月${d.getDate()}日${days > 0 ? `（入試本番 2027年2月1日まで あと${days}日）` : ""}`;
+  return `【今日】${d.getMonth() + 1}月${d.getDate()}日`;
 }
 
 // 学習セッションを作って保存する
