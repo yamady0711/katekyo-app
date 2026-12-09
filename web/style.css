@@ -506,3 +506,4 @@ button.thumb { border: none; padding: 0; }
 .score-subjects small { font-weight: 700; margin-left: 2px; }
 .score-subjects small.ok { color: var(--ok); }
 .score-subjects small.ng { color: var(--bad); }
+.version-tag { font-size: 11px; color: var(--sub); text-align: right; margin: -12px 0 2px; opacity: .8; }

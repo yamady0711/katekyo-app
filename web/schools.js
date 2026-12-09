@@ -120,30 +120,52 @@ export const SCHOOLS = {
   seikei: {
     name: "成蹊中", date: [2027, 2, 4], round: "第2回", role: "併願", emoji: "🍑",
     format: [["国語", "50分・100点"], ["算数", "50分・100点"], ["理科", "30分・50点"], ["社会", "30分・50点"]], max: 300,
-    passNote: "合格最低点のめやす：200点前後（年・回で変わる）。最近の過去問は学校のサイトにある",
-    tips: ["算数は問題数が多い。スピードと正確さ", "国語・社会は記述が多い。理科は長い文章を読む問題"],
+    passNote: "合格最低点（第2回・男子）：191〜220点",
+    source: "過去問集（2022〜2026年度）の分析表・入試結果（男子）より。2022・2023年度は合格最低点のみ",
+    tips: ["算数で大きく差がつく（第2回・男子で合格者と受験者の差が平均18点）。1 計算と2 小問集合だけで50点。答えだけの形式なので、すばやく正確に",
+      "国語は記述が大半（13点の長い記述も）。社会は記述と資料の読み取りが多い"],
+    // 男子の結果（合格者平均・受験者平均・合格最低点）。2022・2023年度は合格最低点だけ
+    results: {
+      "2026-1": { pass: 199, gokaku: { kokugo: 70.5, sansu: 70.5, shakai: 39.8, rika: 36.5 }, juken: { kokugo: 62.6, sansu: 57.7, shakai: 36.9, rika: 33.6 } },
+      "2026-2": { pass: 220, gokaku: { kokugo: 78.3, sansu: 76.3, shakai: 39.7, rika: 39.2 }, juken: { kokugo: 68.3, sansu: 53.8, shakai: 34.8, rika: 33.3 } },
+      "2025-1": { pass: 187, gokaku: { kokugo: 69.4, sansu: 69.7, shakai: 33.0, rika: 35.8 }, juken: { kokugo: 63.5, sansu: 57.0, shakai: 29.5, rika: 32.2 } },
+      "2025-2": { pass: 195, gokaku: { kokugo: 68.0, sansu: 69.5, shakai: 41.7, rika: 33.4 }, juken: { kokugo: 59.9, sansu: 52.6, shakai: 36.8, rika: 29.8 } },
+      "2024-1": { pass: 180, gokaku: { kokugo: 65.6, sansu: 64.0, shakai: 35.9, rika: 36.4 }, juken: { kokugo: 58.7, sansu: 51.2, shakai: 32.0, rika: 31.8 } },
+      "2024-2": { pass: 206, gokaku: { kokugo: 67.9, sansu: 78.8, shakai: 38.7, rika: 37.5 }, juken: { kokugo: 61.0, sansu: 64.7, shakai: 34.2, rika: 33.5 } },
+      "2023-1": { pass: 199 }, "2023-2": { pass: 211 },
+      "2022-1": { pass: 185 }, "2022-2": { pass: 191 },
+    },
     subjects: {
       sansu: {
-        points: ["1 計算 → 2 小問集合 → 3以降テーマ別", "よく出る：点の移動・平面図形・立体図形・食塩水・速さ・特殊算"],
-        drill: ["shokuen", "tabibito", "tsuuka", "menseki", "ougi", "taiseki", "hyomen", "tsurukame"],
-        ai: [["点の移動とグラフ", "長方形などの辺上を点が動き、三角形の面積の変化をグラフと対応させる問題"],
-          ["立体図形", "立体の体積・表面積・切断や水の深さの問題"]],
+        points: ["大問6題・答えだけ書く形式：1 計算（2問・各7点）→ 2 小問集合（6問・各6点）→ 3〜6 応用。作図もある",
+          "よく出る：図形（角度・面積・長さはほぼ毎回、水の深さと体積・点の移動もよく出る）／濃度・つるかめ算（ほぼ毎回）／仕事算・相当算／グラフ（速さ・水の深さ・動点）"],
+        drill: ["shokuen", "shokuen", "shokuen", "tsurukame", "tsurukame", "tsurukame", "menseki", "menseki", "menseki", "kakudo", "kakudo",
+          "shigoto", "shigoto", "tabibito", "tabibito", "taiseki", "taiseki", "hyomen", "ougi", "shuki"],
+        ai: [["点の移動とグラフ", "長方形などの辺の上を点が動き、三角形の面積の変化をグラフと対応させる大問（(1)(2)(3)と段階のある形・答えだけ書く）"],
+          ["水の深さとグラフ", "仕切りのある水そうや、立体を入れた容器に水を入れるときの水の深さの変化をグラフから読み取る大問"],
+          ["小問集合のスピード練習", "濃度・つるかめ算・仕事算・相当算・角度・面積の小問を、1問ずつテンポよく出す（答えだけ・時間を意識）"],
+          ["立体の切断・体積", "立方体や直方体の切断・展開図・体積の大問"]],
       },
       kokugo: {
-        points: ["説明文＋物語・随筆。記述の比重が大きい", "自分の考えを書かせる問題も。時間が足りなくなりやすい"],
-        ai: [["筆者の考えをまとめる記述", "説明文で、筆者の考えを60〜80字でまとめる記述"],
-          ["自分の考えを書く記述", "文章の内容をふまえて、自分の考えと理由を60〜80字で書く記述"]],
+        points: ["大問3題：小説＋説明文（毎回この組み合わせ）＋漢字5問。説明文は大人向けで難しいことばも出る",
+          "記述で答える問いが大半（字数指定のマス目ありと、指定なし）。13点の長い記述も。描写から気持ちや筆者の主張を読み取る"],
+        ai: [["描写から気持ちを読み取る記述", "物語文で、行動描写や情景描写から登場人物の気持ちを読み取り、自分のことばで説明する記述（字数指定なし・2行くらい）"],
+          ["説明文の要旨をまとめる記述", "大人向けの少し難しいことばをふくむ説明文で、筆者の考えを60〜80字でまとめる記述"],
+          ["長い記述（13点クラス）", "物語文または説明文の全体をふまえて、理由やテーマを80〜100字でまとめる長い記述（マス目）"]],
         tool: ["kotoba", "漢字・語句（ことばクイズ）"],
       },
       rika: {
-        points: ["実験・観察が多く、写真・図表が使われる（生物がやや多め）", "科学の歴史などの長い文章を読んで答える問題"],
-        ai: [["長い文章を読む問題", "科学者の発見や実験の流れを書いた文章を読んで、読み取りと理由の記述に答える問題"],
-          ["生物の実験・観察", "生物の実験・観察の結果を読み取って考察する問題"]],
+        points: ["大問4題（4分野から1題ずつ、生命がやや多め）。記号選択・数値・記述（1〜3行）",
+          "よく出る：生物と自然環境、ふりこ・物体の運動、気象観測・天気、気体・水溶液。天気のことわざを科学で考える問題も"],
+        ai: [["生物と自然環境の考察", "生き物と環境（外来種・食物連鎖・季節など）の観察データから考察し、理由を1〜3行で書く問題"],
+          ["ふりこ・物体の運動", "ふりこや斜面を転がる物体の実験結果の表から、きまりを見つけて計算する問題"],
+          ["天気・気象観測", "気温・湿度・雲・風の観測データや、天気のことわざを科学的に説明する問題"]],
       },
       shakai: {
-        points: ["大問2題・設問10問くらい。資料の読み取りと記述が中心", "よく出る：明治以降の近代史・公民（政治）・時事"],
-        ai: [["近代史の資料と記述", "明治以降の近代史について、短い資料を読み取って理由を2〜3文で説明する問題"],
-          ["政治のしくみ", "公民（国会・内閣・裁判所・地方自治など）のしくみを資料から考えて説明する問題"]],
+        points: ["大問2題：歴史（明治以降が中心）＋政治（地理・時事をふくむ総合）。地理だけの大問はない",
+          "問題数は少ないが、記述（1〜2行・4〜5点）が数問。資料の読み取りが複雑"],
+        ai: [["明治以降の歴史と記述", "明治から現代までのテーマ（外交・戦争と平和・選挙・土地制度など）の資料を読んで、用語と1〜2行の記述に答える問題"],
+          ["政治・時事の総合問題", "環境問題・選挙・人権・国際関係などのテーマで、資料の読み取りと記述（利点と弱点をくらべる など）に答える問題（数字は作らない）"]],
       },
     },
   },
@@ -253,14 +275,15 @@ const signed = (v) => (v >= 0 ? `+${r1(v)}` : `${r1(v)}`);
 // 本番で受ける回の、合格者平均（年度の平均）と合格最低点の範囲
 function targetOf(key) {
   const s = SCHOOLS[key];
-  const rows = Object.entries(s.results || {}).filter(([k]) => Number(k.split("-")[1]) === roundNo(s.round)).map(([, v]) => v);
+  const all = Object.entries(s.results || {}).filter(([k]) => Number(k.split("-")[1]) === roundNo(s.round)).map(([, v]) => v);
+  const rows = all.filter((r) => r.gokaku); // 平均点がある年度（最低点だけの年度は最低点の範囲にだけ使う）
   if (!rows.length) return null;
-  const avg = (f) => rows.reduce((a, r) => a + f(r), 0) / rows.length;
+  const avg = (list, f) => list.reduce((a, r) => a + f(r), 0) / list.length;
   return {
-    years: rows.length,
-    gokaku: Object.fromEntries(SUBJECT_ORDER.map((k) => [k, avg((r) => r.gokaku[k])])),
-    gap: Object.fromEntries(SUBJECT_ORDER.map((k) => [k, avg((r) => r.gokaku[k] - r.juken[k])])),
-    passMin: Math.min(...rows.map((r) => r.pass)), passMax: Math.max(...rows.map((r) => r.pass)), passAvg: avg((r) => r.pass),
+    years: rows.length, passYears: all.length,
+    gokaku: Object.fromEntries(SUBJECT_ORDER.map((k) => [k, avg(rows, (r) => r.gokaku[k])])),
+    gap: Object.fromEntries(SUBJECT_ORDER.map((k) => [k, avg(rows, (r) => r.gokaku[k] - r.juken[k])])),
+    passMin: Math.min(...all.map((r) => r.pass)), passMax: Math.max(...all.map((r) => r.pass)), passAvg: avg(all, (r) => r.pass),
   };
 }
 
@@ -274,7 +297,7 @@ function targetBox(key) {
     h("div", { class: "target-grid" }, SUBJECT_ORDER.map((k) => h("div", {},
       h("span", { class: "muted small" }, SUBJECTS[k].label), h("b", {}, `${Math.round(t.gokaku[k])}点`)))),
     h("div", { class: "muted small" },
-      `合格者の平均点。合格最低点は ${t.passMin}〜${t.passMax}点（平均${Math.round(t.passAvg)}点・${Math.round((t.passAvg / s.max) * 100)}%）。`,
+      `合格者の平均点${t.passYears > t.years ? `（${t.years}年分）` : ""}。合格最低点は ${t.passMin}〜${t.passMax}点（${t.passYears > t.years ? `${t.passYears}年分の` : ""}平均${Math.round(t.passAvg)}点・${Math.round((t.passAvg / s.max) * 100)}%）。`,
       `合格者と受験者の差がいちばん大きいのは${SUBJECTS[order[0]].label}（平均${r1(t.gap[order[0]])}点）。`),
     s.source ? h("div", { class: "muted small" }, `※ ${s.source}`) : null);
 }
@@ -382,14 +405,15 @@ function scoreSection(key) {
     const weakest = rates.filter((r) => r.avg != null && r.full).sort((a, b) => a.avg / a.full - b.avg / b.full)[0];
     // 入試結果がある年度の記録では、合格者平均との差で比べる（配点がちがう教科も公平に比べられる）
     const gaps = SUBJECT_ORDER.map((k) => {
-      const ds = list.map((x) => { const res = resultFor(key, x.year, x.round); const v = x.scores?.[k]; return res && typeof v === "number" ? v - res.gokaku[k] : null; }).filter((d) => d != null);
+      const ds = list.map((x) => { const res = resultFor(key, x.year, x.round); const v = x.scores?.[k]; return res?.gokaku && typeof v === "number" ? v - res.gokaku[k] : null; }).filter((d) => d != null);
       return { k, avg: ds.length ? ds.reduce((a, b) => a + b, 0) / ds.length : null };
     }).filter((g) => g.avg != null).sort((a, b) => a.avg - b.avg);
     wrap.replaceChildren(...[
       list.length ? h("div", { class: "score-list" }, list.map((x) => {
         const total = SUBJECT_ORDER.reduce((a, k) => a + (x.scores?.[k] ?? 0), 0);
-        const res = resultFor(key, x.year, x.round);
-        const pass = typeof x.pass === "number" ? x.pass : res?.pass;
+        const res0 = resultFor(key, x.year, x.round);
+        const res = res0?.gokaku ? res0 : null; // 平均点がない年度は、合格最低点だけ使う
+        const pass = typeof x.pass === "number" ? x.pass : res0?.pass;
         const diff = typeof pass === "number" ? total - pass : null;
         return h("div", { class: "score-row" },
           h("div", { class: "score-top" },
