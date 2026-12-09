@@ -10,6 +10,7 @@ import { viewKotoba, viewShakaiQuiz, viewSansu, viewRika } from "./tools.js";
 import { overBudget } from "./usage.js";
 import { viewReview, reviewTotal } from "./review.js";
 import { THEMES, THEME_KEYS, currentThemeKey, themeSetting, setThemeSetting, cheer, themeArt } from "./themes.js";
+import { SCHOOLS, schoolHomeCard, viewSchools, viewSchool, schoolOfMode } from "./schools.js";
 
 // 写真なしですぐできるツール（教科ごとに1つ）
 const TOOLS = [
@@ -99,7 +100,7 @@ async function startSoudan(text) {
 function resumeBanner(current, onDiscard) {
   if (!current) return null;
   return h("div", { class: "resume" },
-    h("span", {}, `とちゅうの学習があります（${subjectOf(current) ? subjectLabel(subjectOf(current)) : apiModeOf(current) === "soudan" ? "相談" : "写真で質問"}・${fmtDate(current.startedAt)}）`),
+    h("span", {}, `とちゅうの学習があります（${schoolOfMode(apiModeOf(current)) ? `${schoolOfMode(apiModeOf(current)).name}対策・` : ""}${subjectOf(current) ? subjectLabel(subjectOf(current)) : apiModeOf(current) === "soudan" ? "相談" : "写真で質問"}・${fmtDate(current.startedAt)}）`),
     h("button", { class: "btn small", onclick: () => go("#chat") }, "つづける"),
     h("button", { class: "btn small plain", onclick: async () => {
       if (await confirmDialog("とちゅうの学習をおわりにする？", "おわりにする", "そこまでの記録は「ふりかえり」に残るよ")) { await closeCurrentSession(); onDiscard(); }
@@ -119,6 +120,7 @@ async function viewHome() {
         h("div", { class: "logo" }, "かてきょ")),
       h("button", { class: "btn small plain", onclick: pickTheme }, themeSetting() === "off" ? "🎨 テーマ：オフ" : "🎨 テーマ")),
     resumeBanner(current, viewHome),
+    schoolHomeCard(),
     soudanBox(),
     h("div", { class: "photo-card" },
       h("div", { class: "photo-card-head" },
@@ -200,7 +202,8 @@ async function viewSubject(key) {
 
 // ============ 画面：写真の準備 ============
 
-function viewSetup(initialSubject = null) {
+// school：志望校対策の過去問（#setup/kakomon/<学校>）のとき、その学校のキー
+function viewSetup(initialSubject = null, school = null) {
   const photos = { problem: [], answer: [] };
   let subject = SUBJECTS[initialSubject] ? initialSubject : null; // null＝AIにおまかせ
   let busy = 0;
@@ -223,16 +226,16 @@ function viewSetup(initialSubject = null) {
 
   async function start() {
     startBtn.disabled = true;
-    await startSession({ subject, apiMode: "photo", problem: photos.problem, answer: photos.answer });
+    await startSession({ subject, apiMode: school ? `kakomon-${school}` : "photo", problem: photos.problem, answer: photos.answer });
     go("#chat");
   }
 
   $app.replaceChildren(
-    topbar("📷 写真で問題を聞く", "#"),
+    topbar(school ? `📷 ${SCHOOLS[school].name}の過去問を聞く` : "📷 写真で問題を聞く", school ? `#school/${school}` : "#"),
     h("div", { class: "page" },
       h("div", { class: "photo-section" }, h("h3", {}, "教科"), picker, hint),
-      photoSection(photos.problem, "① 問題の写真", "問題文・図・表がわかるように撮ってね（何まいでもOK）", onChange),
-      photoSection(photos.answer, "② 答えの写真（あれば）", "塾の模範解答。きみには見せずに、先生が答え合わせに使うよ", onChange),
+      photoSection(photos.problem, "① 問題の写真", school ? "過去問の、わからなかった問題を撮ってね（何まいでもOK）。最後に似た問題（類題）も出るよ" : "問題文・図・表がわかるように撮ってね（何まいでもOK）", onChange),
+      photoSection(photos.answer, "② 答えの写真（あれば）", school ? "過去問集の解答。きみには見せずに、先生が答え合わせに使うよ" : "塾の模範解答。きみには見せずに、先生が答え合わせに使うよ", onChange),
       h("div", { class: "start-area" }, startBtn)),
   );
 }
@@ -248,9 +251,11 @@ async function viewChat() {
   const titleOf = () => {
     const k = subjectOf(session);
     if (apiModeOf(session) === "soudan") return k ? `💬 ${SUBJECTS[k].label}の相談` : "💬 なんでも相談";
+    const sc = schoolOfMode(apiModeOf(session));
+    if (sc) return `🎯 ${sc.name}${k ? `・${SUBJECTS[k].label}` : ""}`;
     return k ? `${SUBJECTS[k].emoji} ${SUBJECTS[k].label}` : "📷 写真で質問";
   };
-  const backOf = () => (subjectOf(session) ? `#subject/${subjectOf(session)}` : "#");
+  const backOf = () => (apiModeOf(session).startsWith("kakomon-") ? `#school/${apiModeOf(session).slice(8)}` : subjectOf(session) ? `#subject/${subjectOf(session)}` : "#");
   let pendingImage = null;
   let sending = false;
 
@@ -443,7 +448,10 @@ function route() {
   window.scrollTo(0, 0);
   const hash = location.hash || "#";
   if (hash.startsWith("#subject/")) return viewSubject(hash.slice(9));
+  if (hash.startsWith("#setup/kakomon/")) return SCHOOLS[hash.slice(15)] ? viewSetup(null, hash.slice(15)) : go("#schools");
   if (hash === "#setup" || hash.startsWith("#setup/")) return viewSetup(hash.slice(7) || null);
+  if (hash === "#schools") return viewSchools();
+  if (hash.startsWith("#school/")) return viewSchool(hash.slice(8));
   if (hash.startsWith("#history/")) return viewHistory(decodeURIComponent(hash.slice(9)));
   if (hash === "#chat") return viewChat();
   if (hash === "#records") return viewRecords();

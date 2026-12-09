@@ -156,6 +156,11 @@ export function viewSansu() {
   );
 }
 
+// 志望校対策：学校の頻出分野（種類のリスト）からまぜて5問
+export function startSchoolDrill(types, label, back) {
+  drill(`list:${types.join(",")}`, label, "志望校対策", null, back);
+}
+
 function drill(type, typeName, groupName = "特殊算", preset = null, back = "#tool/sansu") {
   const problems = preset ?? Array.from({ length: DRILL_SIZE }, () => makeProblem(type));
   const results = [];
@@ -229,7 +234,7 @@ function drill(type, typeName, groupName = "特殊算", preset = null, back = "#
         h("span", { class: "muted" }, `${index + 1} / ${problems.length}`)),
       h("div", { class: "muted" }, p.title),
       h("div", { class: "question" }, p.q),
-      p.figure ? h("img", { class: "problem-figure", alt: "問題の図", src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(p.figure)}` }) : null,
+      p.figure ? h("img", { class: "problem-figure", alt: "問題の図", src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(p.figure)}` }) : "",
       h("div", { class: "answer-row" }, input, h("span", { class: "unit" }, p.unit), checkBtn),
       h("div", { class: "row" }, hintBtn, giveUpBtn),
       hintBox,

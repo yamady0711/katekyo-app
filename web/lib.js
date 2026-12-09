@@ -4,7 +4,7 @@ import { SIMS } from "./sims/index.js";
 import { currentThemeKey } from "./themes.js";
 
 // アプリのバージョン。更新したら sw.js の VERSION と version.json も同じ値にする
-export const APP_VERSION = "2026-12-07a";
+export const APP_VERSION = "2026-12-09a";
 
 // ============ 設定・保存 ============
 
@@ -428,7 +428,9 @@ export function todayLine() {
 // apiMode：photo（写真で質問）／chiri（地理クイズのなぜ）／tool-help（すぐできるの、まちがえた問題）
 // firstText：自由相談で子どもが打ちこんだ（またはボタンで選んだ）最初の相談
 // retryOf：「もう一度やる」のときの、もとの記録の id（自力で解けたら、もとの問題を「もう一度」リストから外す）
+// 志望校対策の過去問（apiMode が kakomon-<学校>）のときは、写真を「過去問」として渡す
 export async function startSession({ subject = null, apiMode = "photo", problem = [], answer = [], seedText = null, seedLabel = null, firstText = null, retryOf = null } = {}) {
+  const isKakomon = apiMode.startsWith("kakomon-");
   await closeCurrentSession(); // とちゅうの学習があれば、記録を残して閉じる
   const content = [];
   const ctx = historyContext(subject);
@@ -440,10 +442,10 @@ export async function startSession({ subject = null, apiMode = "photo", problem 
     content.push({ type: "text", text: seedText });
   } else {
     if (subject) content.push({ type: "text", text: `【教科：${subjectLabel(subject)}】（子どもが選んだ教科）` });
-    content.push({ type: "text", text: "【塾の問題の写真】" });
+    content.push({ type: "text", text: isKakomon ? "【過去問の写真】（志望校の入試問題）" : "【塾の問題の写真】" });
     for (const p of problem) content.push({ type: "image", source: { type: "base64", ...p } });
     if (answer.length) {
-      content.push({ type: "text", text: "【塾の模範解答の写真】（子どもには見せないこと）" });
+      content.push({ type: "text", text: isKakomon ? "【過去問の模範解答の写真】（子どもには見せないこと）" : "【塾の模範解答の写真】（子どもには見せないこと）" });
       for (const p of answer) content.push({ type: "image", source: { type: "base64", ...p } });
     } else {
       content.push({ type: "text", text: "（模範解答の写真はありません）" });

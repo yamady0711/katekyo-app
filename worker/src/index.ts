@@ -13,6 +13,11 @@ import soudanPrompt from "../../prompts/soudan.md";
 import summaryPrompt from "../../prompts/summary.md";
 import quizPrompt from "../../prompts/chiri-quiz.md";
 import toolHelpPrompt from "../../prompts/tool-help.md";
+import kakomonPrompt from "../../prompts/kakomon.md";
+import schoolToho from "../../prompts/schools/toho.md";
+import schoolGakushuin from "../../prompts/schools/gakushuin.md";
+import schoolSeikei from "../../prompts/schools/seikei.md";
+import schoolSeijo from "../../prompts/schools/seijo.md";
 import themeTopgun from "../../prompts/themes/topgun.md";
 import themeMj from "../../prompts/themes/mj.md";
 import themeIsagi from "../../prompts/themes/isagi.md";
@@ -48,7 +53,20 @@ const PHOTO_PROMPT = `${photoPrompt}\n\n${SUBJECT_GUIDES}`;
 // 自由相談：教科別ガイドも一緒に渡す（勉強の質問にも答えられるように）
 const SOUDAN_PROMPT = `${soudanPrompt}${GUIDES_HEADER}${SUBJECT_GUIDES}`;
 
+// 志望校対策：学校ごとのプロフィール。フロントの web/schools.js のキーと対応（モード名は kakomon-<キー>）
+const SCHOOL_PROMPTS: Record<string, { name: string; prompt: string }> = {
+  toho: { name: "桐朋中", prompt: schoolToho },
+  gakushuin: { name: "学習院中等科", prompt: schoolGakushuin },
+  seikei: { name: "成蹊中", prompt: schoolSeikei },
+  seijo: { name: "成城中", prompt: schoolSeijo },
+};
+const kakomonModes = Object.fromEntries(Object.entries(SCHOOL_PROMPTS).map(([key, s]) => [
+  `kakomon-${key}`,
+  { label: `志望校対策（${s.name}）`, prompt: `${kakomonPrompt}\n\n---\n\n${s.prompt}${GUIDES_HEADER}${SUBJECT_GUIDES}` },
+]));
+
 const MODES: Record<string, { label: string; prompt: string }> = {
+  ...kakomonModes,
   "photo": { label: "写真で質問（教科は会話から判断）", prompt: PHOTO_PROMPT },
   "soudan": { label: "自由相談（勉強の質問・進め方・気持ち）", prompt: SOUDAN_PROMPT },
   "kokugo-kijutsu": { label: "国語・記述", prompt: kokugoPrompt },
