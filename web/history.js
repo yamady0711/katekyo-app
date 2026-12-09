@@ -224,6 +224,8 @@ export function viewRecords() {
         "⚠️ 今月のAI使用量が目安をこえました（下の「AIの使用量」を見てください）") : null,
       h("button", { class: "link-row", style: "margin-bottom:14px", onclick: () => go("#trends") },
         h("span", { class: "emoji" }, "🏫"), h("span", {}, h("b", {}, "志望校の出題傾向（くわしく）"), h("span", { class: "muted" }, "4校の教科ごとの傾向・合格データ・情報元つき"))),
+      h("button", { class: "link-row", style: "margin-bottom:14px", onclick: () => go("#profile") },
+        h("span", { class: "emoji" }, "📈"), h("span", {}, h("b", {}, "得意・苦手マップ"), h("span", { class: "muted" }, "日能研の学習相談から。AIとれんしゅうの調整に使っています"))),
       filters, list,
       h("h2", { id: "usage" }, "AIの使用量"),
       usageSection(),

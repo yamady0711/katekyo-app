@@ -3,6 +3,7 @@
 // - システムプロンプトは prompts/*.md をデプロイ時に同梱する
 import Anthropic from "@anthropic-ai/sdk";
 import commonPrompt from "../../prompts/common.md";
+import studentPrompt from "../../prompts/student.md";
 import kokugoPrompt from "../../prompts/kokugo-kijutsu.md";
 import tentaiPrompt from "../../prompts/rika-tentai.md";
 import sansuPrompt from "../../prompts/sansu-baai.md";
@@ -178,7 +179,8 @@ function effortOf(env: Env): "low" | "medium" | "high" {
 
 function handleChat(mode: string, messages: InMessage[], env: Env, cors: Record<string, string>, theme = ""): Response {
   const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
-  const system = `${commonPrompt}\n\n${MODES[mode].prompt}${THEME_PROMPTS[theme] ? `\n\n${THEME_PROMPTS[theme]}` : ""}`;
+  // 共通ルール＋子どもの得意・苦手（全モード）＋モード別の指示
+  const system = `${commonPrompt}\n\n${studentPrompt}\n\n${MODES[mode].prompt}${THEME_PROMPTS[theme] ? `\n\n${THEME_PROMPTS[theme]}` : ""}`;
   const enc = new TextEncoder();
 
   const body = new ReadableStream<Uint8Array>({

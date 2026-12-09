@@ -13,6 +13,7 @@ import { THEMES, THEME_KEYS, currentThemeKey, themeSetting, setThemeSetting, che
 import { SCHOOLS, viewSchools, viewSchool, viewSchoolGuide, schoolOfMode } from "./schools.js";
 import { graphEl } from "./graph.js";
 import { viewTrends } from "./trends.js";
+import { viewProfile } from "./profile.js";
 import { figureEl } from "./figure.js";
 
 // 写真なしですぐできるツール（教科ごとに1つ）
@@ -193,7 +194,7 @@ let chatTrail = [HOME]; // チャットは、始めた場所によって親が�
 setCrumbs((hash) => {
   if (hash === "#" || hash === "") return [];
   if (["#schools", "#soudan", "#study", "#records"].includes(hash)) return [HOME];
-  if (hash === "#trends") return [HOME, ["おうちの人", "#records"]];
+  if (hash === "#trends" || hash === "#profile") return [HOME, ["おうちの人", "#records"]];
   if (hash.startsWith("#school/")) return [HOME, KAKOMON];
   if (hash.startsWith("#guide/")) { const k = hash.slice(7); return [HOME, KAKOMON, [SCHOOLS[k]?.name ?? "学校", `#school/${k}`]]; }
   if (hash.startsWith("#setup/kakomon/")) { const k = hash.slice(15); return [HOME, KAKOMON, [SCHOOLS[k]?.name ?? "学校", `#school/${k}`]]; }
@@ -516,6 +517,7 @@ function route() {
   if (hash === "#chat") return viewChat();
   if (hash === "#records") return viewRecords();
   if (hash === "#trends") return viewTrends();
+  if (hash === "#profile") return viewProfile();
   if (hash === "#review") return viewReview();
   if (hash === "#quiz") return viewQuiz();
   if (hash === "#quizmake") return viewQuizMake();

@@ -584,3 +584,19 @@ button.thumb { border: none; padding: 0; }
 .src-koe { background: #e6efff; color: #1d4fb0; } .src-res { background: #e3f6ec; color: #17785a; }
 .src-juku { background: #fff1d6; color: #9a6a00; } .src-sapix { background: #f1e6ff; color: #6a3fb5; } .src-nichi { background: #fde8e8; color: #c0392b; }
 .trend-data td, .trend-data th { white-space: nowrap; padding: 4px 8px; }
+
+/* ---------- 得意・苦手 ---------- */
+.weak-badge { margin-left: 8px; font-size: 12px; font-weight: 700; color: #c0392b; background: #fde8e8; border-radius: 999px; padding: 1px 8px; white-space: nowrap; }
+.big-action.weak-mix { background: #fff3ec; color: #b24a12; box-shadow: none; padding: 14px 16px; }
+.big-action.weak-mix .emoji { font-size: 22px; }
+.profile-card { background: var(--card); border: 1px solid var(--line); border-left-width: 6px; border-radius: 14px; padding: 10px 14px; margin: 10px 0; }
+.profile-card.sansu { border-left-color: var(--sansu); } .profile-card.kokugo { border-left-color: var(--kokugo); }
+.profile-card.tentai { border-left-color: var(--tentai); } .profile-card.chiri { border-left-color: var(--chiri); }
+.profile-head { display: flex; align-items: center; gap: 10px; }
+.place { font-size: 12px; font-weight: 700; border-radius: 999px; padding: 1px 10px; }
+.place.weak { background: #fde8e8; color: #c0392b; } .place.up { background: #e6efff; color: #1d4fb0; } .place.strong { background: #e3f6ec; color: #17785a; }
+.profile-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.profile-cols ul { margin: 4px 0; padding-left: 1.2em; font-size: 15px; }
+.profile-cols b.ok { color: var(--ok); } .profile-cols b.ng { color: var(--bad); }
+.profile-app { font-size: 14px; background: #f7f9ff; border-radius: 10px; padding: 6px 10px; margin: 6px 0 2px; }
+@media (max-width: 520px) { .profile-cols { grid-template-columns: 1fr; } }
