@@ -9,31 +9,57 @@ export const SCHOOLS = {
   toho: {
     name: "桐朋中", date: [2027, 2, 1], round: "第1回", role: "第一志望", emoji: "🌳",
     format: [["国語", "50分・100点"], ["算数", "50分・100点"], ["理科", "30分・60点"], ["社会", "30分・60点"]], max: 320,
-    passNote: "合格最低点のめやす：第1回 188〜200点くらい",
-    tips: ["算数で差がつく学校。前半の計算・一行問題を落とさない", "国語は字数制限のない記述が中心。要素を選んで短くまとめる"],
+    passNote: "合格最低点（第1回）：188〜201点",
+    source: "過去問集（2021〜2026年度）の分析表・入試結果より",
+    tips: ["算数で差がつく（合格者と受験者の差が毎年いちばん大きい）。前半の計算・小問をすばやく確実に", "国語の記述はすべて字数制限なし。7〜10点の記述が5問くらい"],
+    // 入試結果（学校公表）：合格者平均・受験者平均・合格最低点。キーは「年度-回」
+    results: {
+      "2026-1": { pass: 200, gokaku: { kokugo: 59.2, sansu: 72.8, shakai: 41.7, rika: 41.8 }, juken: { kokugo: 52.6, sansu: 58.6, shakai: 38.2, rika: 38.1 } },
+      "2026-2": { pass: 211, gokaku: { kokugo: 56.3, sansu: 73.6, shakai: 52.5, rika: 45.1 }, juken: { kokugo: 49.8, sansu: 60.2, shakai: 49.2, rika: 40.2 } },
+      "2025-1": { pass: 198, gokaku: { kokugo: 59.3, sansu: 71.2, shakai: 43.7, rika: 40.1 }, juken: { kokugo: 54.4, sansu: 59.5, shakai: 39.0, rika: 34.4 } },
+      "2025-2": { pass: 214, gokaku: { kokugo: 64.6, sansu: 73.0, shakai: 49.0, rika: 46.9 }, juken: { kokugo: 57.3, sansu: 62.3, shakai: 45.8, rika: 41.3 } },
+      "2024-1": { pass: 188, gokaku: { kokugo: 56.8, sansu: 65.1, shakai: 46.9, rika: 35.1 }, juken: { kokugo: 49.6, sansu: 55.1, shakai: 42.7, rika: 30.7 } },
+      "2024-2": { pass: 217, gokaku: { kokugo: 70.8, sansu: 73.4, shakai: 48.3, rika: 44.9 }, juken: { kokugo: 64.2, sansu: 59.4, shakai: 44.0, rika: 39.9 } },
+      "2023-1": { pass: 193, gokaku: { kokugo: 57.6, sansu: 68.3, shakai: 44.3, rika: 38.8 }, juken: { kokugo: 51.2, sansu: 56.4, shakai: 39.9, rika: 33.9 } },
+      "2023-2": { pass: 216, gokaku: { kokugo: 67.3, sansu: 78.6, shakai: 41.5, rika: 46.6 }, juken: { kokugo: 61.9, sansu: 69.6, shakai: 36.4, rika: 41.7 } },
+      "2022-1": { pass: 201, gokaku: { kokugo: 68.7, sansu: 65.6, shakai: 46.5, rika: 37.2 }, juken: { kokugo: 63.5, sansu: 57.5, shakai: 41.9, rika: 33.7 } },
+      "2022-2": { pass: 206, gokaku: { kokugo: 72.0, sansu: 69.4, shakai: 47.0, rika: 44.2 }, juken: { kokugo: 66.6, sansu: 59.4, shakai: 42.8, rika: 40.8 } },
+      "2021-1": { pass: 200, gokaku: { kokugo: 59.5, sansu: 71.8, shakai: 42.4, rika: 43.4 }, juken: { kokugo: 57.6, sansu: 62.1, shakai: 38.5, rika: 38.2 } },
+    },
     subjects: {
       sansu: {
-        points: ["式や考え方を書く問題が毎年1〜2題", "よく出る：数の性質・平面図形（三角形・相似）・速さ（旅人・通過・流水）・比・消去算"],
-        drill: ["amari", "baisuu", "tsuuka", "ryusui", "tabibito", "shoukyo", "menseki", "kakudo"],
-        ai: [["式と考え方を書く文章題", "速さ・比・数の性質の文章題。答えだけでなく式と考え方を書く形式（桐朋の大問3・4の形）"],
-          ["平面図形（相似・面積比）", "三角形を組み合わせた図形の面積・相似・面積比"],
-          ["速さの応用", "旅人算・通過算・流水算の応用。比を使って解く"]],
+        points: ["大問7題：1 計算 → 2 小問集合 → 3〜7 応用。「考え方」を書く問題が1問（8点）、作図もある",
+          "よく出る順：図形（角度・面積・長さ。ほぼ毎回）／整数の性質・約数と倍数／つるかめ算・和差算／速さと比・旅人算／割合と比・濃度・仕事算／表とグラフ"],
+        // 同じ種類を何回も入れると、その分出やすくなる（過去問集の出題回数をもとにした重み）
+        drill: ["menseki", "menseki", "menseki", "kakudo", "amari", "amari", "baisuu", "tsurukame", "tsurukame", "wasa", "kabusoku",
+          "tabibito", "tabibito", "shokuen", "shokuen", "shigoto", "ryusui", "nenrei"],
+        ai: [["「考え方」を書く問題", "速さと比・割合と比・特殊算の文章題で、答えだけでなく考え方（式と、何を求めた式か）を書く形式。桐朋の大問3(2)と同じ形（考え方4点＋答え4点）"],
+          ["図形（面積・長さ・周の長さ）", "長方形や正方形を組み合わせた図形の面積・長さ・周の長さ、図形の構成・分割。(1)(2)(3)と段階のある大問"],
+          ["グラフを読む問題", "水の量や濃度、2人の動きなどの変化を表したグラフ（文で説明したもの）を読み取って答える大問"],
+          ["整数の性質・調べる問題", "条件に合う整数を調べる・約数と倍数・規則を見つける問題。(1)(2)(3)と段階のある大問"]],
       },
       kokugo: {
-        points: ["読解2題（物語・説明）で記述が中心", "字数制限のない記述が多い（解答らんは短め・50字くらいの量）", "漢字の書き取りは落とさない"],
-        ai: [["物語：気持ち・理由の記述", "物語文で、登場人物の気持ちや行動の理由を説明する記述。字数指定なし・解答らん2行"],
-          ["説明文：言いかえ・理由の記述", "説明文で、筆者の考えの言いかえや理由を説明する記述。字数指定なし・解答らん2行"]],
-        tool: ["kotoba", "漢字・語句（ことばクイズ）"],
+        points: ["読解2題：小説・物語文と随筆がほとんど（説明文は少ない）。1題3000〜4700字",
+          "記述はすべて字数制限なし（2行くらいの解答らん）。気持ち・情景・理由を自分のことばで。7〜10点の記述が5問くらい",
+          "漢字の書き取りが6問くらい。配点が高いので落とさない"],
+        ai: [["物語：気持ちを説明する記述", "物語文で、登場人物の気持ち（きっかけ・気持ち・その理由）を自分のことばで説明する記述。字数指定なし・解答らん2行"],
+          ["随筆：筆者の思いを説明する記述", "随筆で、筆者の思いや考え、「どういうことか」を自分のことばで説明する記述。字数指定なし・解答らん2行"],
+          ["「なぜ〜なのですか」の記述", "物語文または随筆で、人物の行動や様子の理由を説明する記述。字数指定なし・解答らん2行"]],
+        tool: ["kotoba", "漢字・慣用句（ことばクイズ）"],
       },
       rika: {
-        points: ["実験・観察の問題がほとんど", "グラフや表から計算・分析する力が問われる"],
-        ai: [["実験の表・グラフの読み取りと計算", "実験の結果の表やグラフから計算する問題（てこ・ばね・電流・水溶液・気体など）"],
-          ["実験の理由を説明する記述", "実験の条件と結果から、理由を説明する記述"]],
+        points: ["大問4題（生命・物質・エネルギー・地球から1題ずつ）。実験・観察・観測をもとにした問題がほとんど",
+          "記号選択と数値の記入が中心。1〜2行の記述もある。地球・月・太陽系、動物、水溶液、てこ・つり合いがよく出る"],
+        ai: [["実験の表・グラフと計算", "水溶液・中和・もののとけ方・気体の発生、てこ・ばね・つり合いの実験結果の表やグラフから計算する問題"],
+          ["地球・月・太陽の動き", "月の満ち欠け・日食・季節と星座・太陽の動きの観測をもとにした問題（天体シミュレーターを使ってよい）"],
+          ["生き物のしくみと記述", "動物のからだのしくみや植物のはたらきの説明文と実験から答え、理由を1〜2行で書く問題"]],
       },
       shakai: {
-        points: ["大問3題くらい。基礎知識が中心で記述もある", "地理はグラフ・地図の読み取りがよく出る"],
-        ai: [["グラフ・地図の読み取り", "地理のグラフや地図（文で説明したもの）の読み取りと、理由の記述（1〜2文）"],
-          ["歴史・公民の短い記述", "歴史や公民のしくみ・できごとの理由を1〜2文で説明する記述"]],
+        points: ["大問3題（歴史・地理・政治）。基礎知識が中心。記述は字数制限なし（1〜3行）",
+          "地理は地図・グラフの読み取り、歴史は年代順の並べかえ・史料、政治は憲法・選挙・社会保障・国際連合と時事"],
+        ai: [["歴史：並べかえと記述", "各時代のできごとを年代順に並べかえる問題と、できごとの理由を1〜2行で説明する記述"],
+          ["地理：地図・グラフの読み取り", "日本の地方の特色・河川と流域の産業・工業について、グラフの傾向（数字は作らない）を読み取って理由を説明する問題"],
+          ["政治：文章を読んで記述", "憲法や民主政治について書いた短い文章を読み、大切なことや問題点を1〜3行で説明する記述"]],
       },
     },
   },
@@ -193,6 +219,43 @@ const SCORE_KEY = "katekyo.kakomon";
 export const getScores = () => lsGet(SCORE_KEY, []);
 const saveScores = (list) => lsSet(SCORE_KEY, list);
 
+// 「第1回」「1」「１回」→ 1。回がなければ 1
+const roundNo = (r) => Number(String(r || "").replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).match(/\d+/)?.[0] || 1);
+// その年度・回の入試結果（過去問集の入試結果表）
+export const resultFor = (key, year, round) => SCHOOLS[key].results?.[`${year}-${roundNo(round)}`] ?? null;
+const sum4 = (o) => SUBJECT_ORDER.reduce((a, k) => a + (o?.[k] ?? 0), 0);
+const r1 = (v) => Math.round(v * 10) / 10;
+const signed = (v) => (v >= 0 ? `+${r1(v)}` : `${r1(v)}`);
+
+// 本番で受ける回の、合格者平均（年度の平均）と合格最低点の範囲
+function targetOf(key) {
+  const s = SCHOOLS[key];
+  const rows = Object.entries(s.results || {}).filter(([k]) => Number(k.split("-")[1]) === roundNo(s.round)).map(([, v]) => v);
+  if (!rows.length) return null;
+  const avg = (f) => rows.reduce((a, r) => a + f(r), 0) / rows.length;
+  return {
+    years: rows.length,
+    gokaku: Object.fromEntries(SUBJECT_ORDER.map((k) => [k, avg((r) => r.gokaku[k])])),
+    gap: Object.fromEntries(SUBJECT_ORDER.map((k) => [k, avg((r) => r.gokaku[k] - r.juken[k])])),
+    passMin: Math.min(...rows.map((r) => r.pass)), passMax: Math.max(...rows.map((r) => r.pass)), passAvg: avg((r) => r.pass),
+  };
+}
+
+// 学校ページの「合格のめやす」
+function targetBox(key) {
+  const s = SCHOOLS[key], t = targetOf(key);
+  if (!t) return null;
+  const order = [...SUBJECT_ORDER].sort((a, b) => t.gap[b] - t.gap[a]);
+  return h("div", { class: "target-box" },
+    h("b", {}, `🎯 合格のめやす（${s.round}・${t.years}年分）`),
+    h("div", { class: "target-grid" }, SUBJECT_ORDER.map((k) => h("div", {},
+      h("span", { class: "muted small" }, SUBJECTS[k].label), h("b", {}, `${Math.round(t.gokaku[k])}点`)))),
+    h("div", { class: "muted small" },
+      `合格者の平均点。合格最低点は ${t.passMin}〜${t.passMax}点（平均${Math.round(t.passAvg)}点・${Math.round((t.passAvg / s.max) * 100)}%）。`,
+      `合格者と受験者の差がいちばん大きいのは${SUBJECTS[order[0]].label}（平均${r1(t.gap[order[0]])}点）。`),
+    s.source ? h("div", { class: "muted small" }, `※ ${s.source}`) : null);
+}
+
 // ============ 画面：志望校の一覧 ============
 
 export function viewSchools() {
@@ -245,6 +308,7 @@ export function viewSchool(key) {
         h("div", { class: "days big" }, d > 0 ? `あと${d}日` : d === 0 ? "今日！" : "おわり")),
       h("div", { class: "format-grid" }, s.format.map(([sub, f]) => h("div", {}, h("span", { class: "muted" }, sub), h("b", {}, f)))),
       h("div", { class: "muted small" }, `合計${s.max}点。${s.passNote}`),
+      targetBox(key),
       h("div", { class: "tips" }, h("b", {}, "本番のコツ"), h("ul", {}, s.tips.map((t) => h("li", {}, t)))),
 
       h("button", { class: "big-action kakomon-photo", onclick: () => startKakomonPhoto(key) },
@@ -293,10 +357,17 @@ function scoreSection(key) {
       return { label, sub, full, avg: vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null };
     });
     const weakest = rates.filter((r) => r.avg != null && r.full).sort((a, b) => a.avg / a.full - b.avg / b.full)[0];
+    // 入試結果がある年度の記録では、合格者平均との差で比べる（配点がちがう教科も公平に比べられる）
+    const gaps = SUBJECT_ORDER.map((k) => {
+      const ds = list.map((x) => { const res = resultFor(key, x.year, x.round); const v = x.scores?.[k]; return res && typeof v === "number" ? v - res.gokaku[k] : null; }).filter((d) => d != null);
+      return { k, avg: ds.length ? ds.reduce((a, b) => a + b, 0) / ds.length : null };
+    }).filter((g) => g.avg != null).sort((a, b) => a.avg - b.avg);
     wrap.replaceChildren(...[
       list.length ? h("div", { class: "score-list" }, list.map((x) => {
         const total = SUBJECT_ORDER.reduce((a, k) => a + (x.scores?.[k] ?? 0), 0);
-        const diff = typeof x.pass === "number" ? total - x.pass : null;
+        const res = resultFor(key, x.year, x.round);
+        const pass = typeof x.pass === "number" ? x.pass : res?.pass;
+        const diff = typeof pass === "number" ? total - pass : null;
         return h("div", { class: "score-row" },
           h("div", { class: "score-top" },
             h("b", {}, `${x.year}年度 ${x.round || ""}`),
@@ -306,10 +377,22 @@ function scoreSection(key) {
               if (!(await confirmDialog("この記録を消す？", "消す"))) return;
               saveScores(getScores().filter((y) => y.id !== x.id)); draw();
             } }, "消す")),
-          h("div", { class: "muted small" }, SUBJECT_ORDER.map((k) => `${SUBJECTS[k].label} ${x.scores?.[k] ?? "－"}`).join("　"),
-            typeof x.pass === "number" ? `　（合格最低点 ${x.pass}）` : "", x.memo ? `　メモ：${x.memo}` : ""));
+          res
+            ? h("div", { class: "score-subjects" }, SUBJECT_ORDER.map((k) => {
+              const v = x.scores?.[k];
+              const d = typeof v === "number" ? v - res.gokaku[k] : null;
+              return h("span", {}, `${SUBJECTS[k].label} ${v ?? "－"}`, d != null ? h("small", { class: d >= 0 ? "ok" : "ng" }, `（${signed(d)}）`) : null);
+            }))
+            : h("div", { class: "muted small" }, SUBJECT_ORDER.map((k) => `${SUBJECTS[k].label} ${x.scores?.[k] ?? "－"}`).join("　")),
+          h("div", { class: "muted small" },
+            res ? `（ ）は合格者平均との差。合格者平均の合計 ${r1(sum4(res.gokaku))}点・` : "",
+            typeof pass === "number" ? `合格最低点 ${pass}点` : "", x.memo ? `　メモ：${x.memo}` : ""));
       })) : h("p", { class: "muted" }, "まだ記録がありません。過去問を解いたら点数を入れよう（おうちの人と）。"),
-      weakest && list.length >= 1 ? h("div", { class: "tips" }, `📈 平均の得点率がいちばん低いのは「${weakest.label}」（${Math.round((weakest.avg / weakest.full) * 100)}%）。ここをのばすと合格に近づくよ。`) : null,
+      gaps.length
+        ? h("div", { class: "tips" }, gaps[0].avg < 0
+          ? `📈 合格者平均との差がいちばん大きいのは「${SUBJECTS[gaps[0].k].label}」（平均 ${signed(gaps[0].avg)}点）。ここをのばすと合格に近づくよ。`
+          : "📈 どの教科も合格者平均をこえているよ。この調子！")
+        : weakest && list.length >= 1 ? h("div", { class: "tips" }, `📈 平均の得点率がいちばん低いのは「${weakest.label}」（${Math.round((weakest.avg / weakest.full) * 100)}%）。ここをのばすと合格に近づくよ。`) : null,
       h("button", { class: "btn ghost wide", style: "margin-top:10px", onclick: () => scoreForm(key, draw) }, "＋ 点数を記録する"),
     ].filter(Boolean));
   };
@@ -323,7 +406,7 @@ function scoreForm(key, onSaved) {
   const year = num("年度（例 2025）");
   const round = h("input", { type: "text", placeholder: "回（例 第1回）", value: s.round, class: "text-input" });
   const inputs = Object.fromEntries(SUBJECT_ORDER.map((k) => [k, num(SUBJECTS[k].label)]));
-  const pass = num("合格最低点（過去問集にあれば）");
+  const pass = num(s.results ? "合格最低点（入れなくてOK・自動で入る）" : "合格最低点（過去問集にあれば）");
   const memo = h("input", { type: "text", placeholder: "メモ（時間が足りなかった など）", class: "text-input" });
   const toNum = (el) => { const v = String(el.value).replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/[^0-9]/g, ""); return v ? Number(v) : null; };
   const save = () => {
