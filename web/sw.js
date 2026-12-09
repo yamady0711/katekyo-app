@@ -1,8 +1,8 @@
 // アプリの画面ファイルだけをキャッシュする（AIとの通信はキャッシュしない）
 // ファイルを更新したら VERSION を上げる（lib.js の APP_VERSION と version.json も同じ値に）
-const VERSION = "2026-12-09m";
+const VERSION = "2026-12-09p";
 const SHELL = [
-  "./", "index.html", "style.css", "app.js", "lib.js", "history.js", "quiz.js", "tools.js", "usage.js", "themes.js", "review.js", "schools.js", "graph.js", "figure.js", "data/kokugo.js", "data/shakai.js", "data/tokushu.js", "data/rika.js", "config.js", "manifest.json", "version.json",
+  "./", "index.html", "style.css", "app.js", "lib.js", "history.js", "quiz.js", "tools.js", "usage.js", "themes.js", "review.js", "schools.js", "graph.js", "figure.js", "trends.js", "profile.js", "data/kokugo.js", "data/shakai.js", "data/tokushu.js", "data/rika.js", "config.js", "manifest.json", "version.json",
   "sims/index.js", "sims/util.js", "sims/moon.js", "sims/sun.js", "sims/stars.js", "sims/cuboid.js", "sims/area.js", "sims/sector.js", "sims/revolve.js",
   "icons/icon-192.png", "icons/apple-touch-icon.png",
 ];

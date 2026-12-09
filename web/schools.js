@@ -3,6 +3,7 @@
 // AIに渡す詳しいプロフィールは prompts/schools/*.md（キーはここと同じ。モード名は kakomon-<キー>）
 import { SUBJECTS, h, $app, $overlay, closeOverlay, topbar, go, lsGet, lsSet, newId, confirmDialog, startSession, closeCurrentSession, idb, toast } from "./lib.js";
 import { startSchoolDrill } from "./tools.js";
+import { weakTopicIndex } from "./profile.js";
 
 // 入試日（受ける順）
 export const SCHOOLS = {
@@ -365,8 +366,9 @@ export function viewSchool(key) {
       h("ul", { class: "points" }, info.points.map((t) => h("li", {}, t))),
       h("div", { class: "school-actions" },
         info.drill ? h("button", { class: "btn wide", onclick: () => startSchoolDrill(info.drill, `${s.name}の頻出分野`, `#school/${key}`) },
-          "🧮 頻出分野のれんしゅう（5問・答えはプログラムが計算）") : null,
-        info.ai.map(([label, desc]) => h("button", { class: "btn ghost wide", onclick: () => startRuidai(key, sub, label, desc) }, `✏️ 類題：${label}`)),
+          "🧮 頻出分野のれんしゅう（5問・苦手な分野を多めに）") : null,
+        ((wi) => info.ai.map(([label, desc], i) => h("button", { class: "btn ghost wide", onclick: () => startRuidai(key, sub, label, desc, i === wi) },
+          `✏️ 類題：${label}`, i === wi ? h("span", { class: "weak-badge" }, "🔥 苦手克服") : null)))(weakTopicIndex(sub, info.ai)),
         info.tool ? h("button", { class: "btn plain wide", onclick: () => go(`#tool/${info.tool[0]}`) }, `🔤 ${info.tool[1]}`) : null));
   };
 
@@ -407,13 +409,13 @@ export function viewSchoolGuide(key) {
       h("button", { class: "btn wide", onclick: () => go(`#school/${key}`) }, `← ${s.name}のページにもどる`)));
 }
 
-async function startRuidai(key, subject, label, desc) {
+async function startRuidai(key, subject, label, desc, weak = false) {
   const s = SCHOOLS[key];
   const current = await idb.get("current");
   if (current && !(await confirmDialog("とちゅうの学習があるよ。新しく始める？", "新しく始める", "とちゅうの学習は、そこまで「ふりかえり」に記録されるよ"))) return;
   await startSession({
     subject, apiMode: `kakomon-${key}`,
-    seedText: `【類題れんしゅう】\n【志望校】${s.name}\n【教科】${SUBJECTS[subject].label}\n【分野・形式】${label}：${desc}\n\n${s.name}の入試に出そうな類題を1問出してください。`,
+    seedText: `【類題れんしゅう】${weak ? "【苦手克服】" : ""}\n【志望校】${s.name}\n【教科】${SUBJECTS[subject].label}\n【分野・形式】${label}：${desc}\n\n${s.name}の入試に出そうな類題を1問出してください。`,
     seedLabel: `${s.name}の類題：${SUBJECTS[subject].label}・${label}`,
   });
   go("#chat");

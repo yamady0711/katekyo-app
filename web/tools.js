@@ -1,5 +1,6 @@
 // すぐできるツール（写真なし）：国語ことばクイズ・算数れんしゅう・理科（天体の図・クイズ）・社会クイズ
 import { LS, lsGet, lsSet, h, $app, go, topbar, confirmDialog, newId, openSim } from "./lib.js";
+import { personalizeDrill, STUDENT } from "./profile.js";
 import { SIMS, SIM_SUBJECT } from "./sims/index.js";
 import { dueCount } from "./quiz.js";
 import { runQuiz, showQuizResult, saveQuizRecord, deckWrongCount, startDeckWrong } from "./quiz.js";
@@ -144,6 +145,9 @@ export function viewSansu() {
     h("div", { class: "page" },
       sansuRetryCount() ? h("button", { class: "big-action weak-action", style: "margin-bottom:12px", onclick: () => startSansuRetry() }, h("span", { class: "emoji" }, "🔁"),
         h("span", {}, h("b", {}, `まちがえた問題をもう一度（${sansuRetryCount()}問）`), h("span", { class: "muted" }, "同じ数字の問題をもう一度。1回目で正解したらリストから消えるよ"))) : null,
+      h("button", { class: "big-action weak-mix", style: "margin-bottom:12px", onclick: () => drill(`list:${STUDENT.weakDrill.join(",")}`, "苦手克服ミックス", "算数れんしゅう") },
+        h("span", { class: "emoji" }, "🔥"),
+        h("span", {}, h("b", {}, "苦手克服ミックス（5問）"), h("span", { class: "muted" }, "規則性・整数・線分図・図形を中心にまぜて出すよ"))),
       simList("sansu", "図形の図（動かせる）"),
       h("h2", {}, "れんしゅう問題"),
       h("p", { class: "muted" }, `1回${DRILL_SIZE}問。数字は毎回かわるよ。こまったら「ヒント」をおしてね。`),
@@ -157,8 +161,9 @@ export function viewSansu() {
 }
 
 // 志望校対策：学校の頻出分野（種類のリスト）からまぜて5問
+// 学校でよく出る × 本人の苦手 を多めに（web/profile.js）
 export function startSchoolDrill(types, label, back) {
-  drill(`list:${types.join(",")}`, label, "志望校対策", null, back);
+  drill(`list:${personalizeDrill(types).join(",")}`, label, "志望校対策", null, back);
 }
 
 function drill(type, typeName, groupName = "特殊算", preset = null, back = "#tool/sansu") {
