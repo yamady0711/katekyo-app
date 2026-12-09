@@ -150,4 +150,5 @@ cd worker && echo 'ANTHROPIC_API_KEY=sk-ant-...' > .dev.vars && echo 'APP_PASSCO
 ## AIへのタグ（プロンプトから使える）
 
 - `[[choices:あってる|ちがう]]`：返事の下に選択ボタンを出す
+- `[[graph:title=…|x=横軸|y=縦軸|line=0,0 8,12 14,30|note=8,12,説明]]`：アプリが数字から正確なグラフ（折れ線・ダイヤグラム・`bar=` で棒グラフ）を描く（`web/graph.js`）。AIには文字でグラフを描かせない。「|」区切りの表も表として表示する
 - `[[sim:moon]]` `[[sim:sun]]` `[[sim:stars]]`：天体シミュレーター、`[[sim:cuboid]]` `[[sim:area]]` `[[sim:sector]]` `[[sim:revolve]]`：図形の図を開くボタンを出す

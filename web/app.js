@@ -11,6 +11,7 @@ import { overBudget } from "./usage.js";
 import { viewReview, reviewTotal } from "./review.js";
 import { THEMES, THEME_KEYS, currentThemeKey, themeSetting, setThemeSetting, cheer, themeArt } from "./themes.js";
 import { SCHOOLS, schoolHomeCard, viewSchools, viewSchool, schoolOfMode } from "./schools.js";
+import { graphEl } from "./graph.js";
 
 // 写真なしですぐできるツール（教科ごとに1つ）
 const TOOLS = [
@@ -294,9 +295,10 @@ async function viewChat() {
   }
 
   function aiBubble(raw, isLast, streaming = false) {
-    const { text, choices, sims, tools } = parseReply(raw, streaming);
+    const { text, choices, sims, tools, graphs } = parseReply(raw, streaming);
     const el = h("div", { class: "msg ai" });
     el.append(h("div", { html: text ? renderText(text) : '<span class="typing">・・・</span>' }));
+    for (const g of graphs) { const img = graphEl(g, h); if (img) el.append(img); }
     for (const key of sims) el.append(h("button", { class: "sim-open", onclick: () => openSim(key) }, `${SIMS[key].emoji} ${SIMS[key].title}をひらく`));
     for (const key of tools) {
       const t = TOOLS.find((x) => x.hash === `#tool/${key}`);
