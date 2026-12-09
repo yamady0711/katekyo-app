@@ -296,19 +296,39 @@ function targetOf(key) {
   };
 }
 
-// 学校ページの「合格のめやす」
-function targetBox(key) {
+// 学校ページの「この学校のポイント」：合格のめやす・本番のコツ・日能研の先輩より を1つの枠に。
+// ふだんは1行ずつの要約だけ。タップすると、その項目のくわしい内容が開く
+const clauses = (t) => String(t).split("。").map((c) => c.replace(/（[^）]*）/g, "").trim()).filter(Boolean);
+// 本番のコツの要約：「差がつく」は合格のめやすの行と重なるので、それ以外の部分を出す
+const tipShort = (tips) => tips.flatMap(clauses).find((c) => !c.includes("差がつく")) ?? clauses(tips[0])[0];
+function pointRow(icon, title, short, detail) {
+  return h("details", { class: "pt-row" },
+    h("summary", {}, h("span", { class: "pt-head" }, `${icon} ${title}`), h("span", { class: "pt-short" }, short), h("span", { class: "pt-more" }, "くわしく")),
+    h("div", { class: "pt-detail" }, detail));
+}
+function pointsBox(key) {
   const s = SCHOOLS[key], t = targetOf(key);
-  if (!t) return null;
-  const order = [...SUBJECT_ORDER].sort((a, b) => t.gap[b] - t.gap[a]);
-  return h("div", { class: "target-box" },
-    h("b", {}, `🎯 合格のめやす（${s.targetRounds ? s.targetRounds.map((n) => `第${n}回`).join("・") : s.round}・${t.years}${s.targetRounds ? "回" : "年"}分）`),
-    h("div", { class: "target-grid" }, SUBJECT_ORDER.map((k) => h("div", {},
-      h("span", { class: "muted small" }, SUBJECTS[k].label), h("b", {}, `${Math.round(t.gokaku[k])}点`)))),
-    h("div", { class: "muted small" },
-      `合格者の平均点${t.passYears > t.years ? `（${t.years}年分）` : ""}。合格最低点は ${t.passMin}〜${t.passMax}点（${t.passYears > t.years ? `${t.passYears}年分の` : ""}平均${Math.round(t.passAvg)}点・${Math.round((t.passAvg / s.max) * 100)}%）。`,
-      `合格者と受験者の差がいちばん大きいのは${SUBJECTS[order[0]].label}（平均${r1(t.gap[order[0]])}点）。`),
-    s.source ? h("div", { class: "muted small" }, `※ ${s.source}`) : null);
+  const rows = [];
+  if (t) {
+    const order = [...SUBJECT_ORDER].sort((a, b) => t.gap[b] - t.gap[a]);
+    const pct = Math.round((t.passAvg / s.max) * 100);
+    rows.push(pointRow("🎯", "合格のめやす", `最低点 ${t.passMin}〜${t.passMax}点（約${pct}%）・${SUBJECTS[order[0]].label}で差がつく`, [
+      h("div", { class: "muted small" }, `合格者の平均点（${s.targetRounds ? s.targetRounds.map((n) => `第${n}回`).join("・") : s.round}・${t.years}${s.targetRounds ? "回" : "年"}分）`),
+      h("div", { class: "target-grid" }, SUBJECT_ORDER.map((k) => h("div", {},
+        h("span", { class: "muted small" }, SUBJECTS[k].label), h("b", {}, `${Math.round(t.gokaku[k])}点`)))),
+      h("div", { class: "muted small" },
+        `合格最低点は ${t.passMin}〜${t.passMax}点（${t.passYears > t.years ? `${t.passYears}年分の` : ""}平均${Math.round(t.passAvg)}点・${pct}%）。`,
+        `合格者と受験者の差がいちばん大きいのは${SUBJECTS[order[0]].label}（平均${r1(t.gap[order[0]])}点）。`),
+      s.source ? h("div", { class: "muted small" }, `※ ${s.source}`) : null]));
+  }
+  if (s.tips?.length) rows.push(pointRow("💡", "本番のコツ", tipShort(s.tips), h("ul", {}, s.tips.map((x) => h("li", {}, x)))));
+  if (s.guide?.senpai?.length) rows.push(pointRow("🎓", "日能研の先輩より", s.guide.senpai[0], [
+    h("ul", {}, s.guide.senpai.map((x) => h("li", {}, x))),
+    h("div", { class: "muted small" }, "この学校に合格した日能研の先輩（とおうちの人）のアドバイスだよ")]));
+  return h("div", { class: "points-box" },
+    h("div", { class: "points-title" }, "📌 この学校のポイント"),
+    rows,
+    s.guide ? h("button", { class: "pt-guide", onclick: () => go(`#guide/${key}`) }, "📖 教科ごとのざっくりガイド", h("span", {}, "›")) : null);
 }
 
 // ============ 画面：志望校の一覧 ============
@@ -357,10 +377,8 @@ export function viewSchool(key) {
         h("div", {}, h("b", { class: "school-date" }, `${dateLabel(key)} ${s.round}`), h("span", { class: "role" }, s.role)),
       ),
       h("div", { class: "format-grid" }, s.format.map(([sub, f]) => h("div", {}, h("span", { class: "muted" }, sub), h("b", {}, f)))),
-      h("div", { class: "muted small" }, `合計${s.max}点。${s.passNote}`),
-      targetBox(key),
-      h("div", { class: "tips" }, h("b", {}, "本番のコツ"), h("ul", {}, s.tips.map((t) => h("li", {}, t)))),
-      s.guide ? h("button", { class: "guide-link", onclick: () => go(`#guide/${key}`) }, "📖 この学校の入試って、どんな感じ？（ざっくりガイド）") : null,
+      h("div", { class: "muted small" }, `合計${s.max}点`),
+      pointsBox(key),
 
       h("button", { class: "big-action kakomon-photo", onclick: () => startKakomonPhoto(key) },
         h("span", { class: "emoji" }, "📷"),
@@ -386,10 +404,6 @@ export function viewSchoolGuide(key) {
       SUBJECT_ORDER.filter((sub) => s.guide.subjects[sub]).map((sub) => h("div", { class: `guide-card ${SUBJECTS[sub].cls}` },
         h("b", {}, `${SUBJECTS[sub].emoji} ${SUBJECTS[sub].label}`, h("span", { class: "muted small" }, `　${s.format.find((f) => f[0] === SUBJECTS[sub].label)?.[1] ?? ""}`)),
         h("ul", {}, s.guide.subjects[sub].map((t) => h("li", {}, t))))),
-      s.guide.senpai ? h("div", { class: "senpai-box" },
-        h("b", {}, "🎓 日能研の先輩より"),
-        h("ul", {}, s.guide.senpai.map((t) => h("li", {}, t))),
-        h("div", { class: "muted small" }, "この学校に合格した日能研の先輩（とおうちの人）のアドバイスだよ")) : null,
       h("p", { class: "muted small" }, "過去問集・塾の分析・日能研の先輩の声をまとめたものだよ。くわしくは過去問そのものを見てね。"),
       h("button", { class: "btn wide", onclick: () => go(`#school/${key}`) }, `← ${s.name}のページにもどる`)));
 }
