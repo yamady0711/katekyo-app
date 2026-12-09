@@ -151,4 +151,5 @@ cd worker && echo 'ANTHROPIC_API_KEY=sk-ant-...' > .dev.vars && echo 'APP_PASSCO
 
 - `[[choices:あってる|ちがう]]`：返事の下に選択ボタンを出す
 - `[[graph:title=…|x=横軸|y=縦軸|line=0,0 8,12 14,30|note=8,12,説明]]`：アプリが数字から正確なグラフ（折れ線・ダイヤグラム・`bar=` で棒グラフ）を描く（`web/graph.js`）。AIには文字でグラフを描かせない。「|」区切りの表も表として表示する
+- `[[fig:pt=A:0,0 B:8,0 C:8,6|poly=A,B,C|len=A,B,8cm|angle=B,A,C,?|cross=O:…|div=E:A,B,1,2]]`：平面図形を縮尺どおりに描く（`web/figure.js`）。交点・内分点・中点はアプリが計算する
 - `[[sim:moon]]` `[[sim:sun]]` `[[sim:stars]]`：天体シミュレーター、`[[sim:cuboid]]` `[[sim:area]]` `[[sim:sector]]` `[[sim:revolve]]`：図形の図を開くボタンを出す

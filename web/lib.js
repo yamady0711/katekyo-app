@@ -4,7 +4,7 @@ import { SIMS } from "./sims/index.js";
 import { currentThemeKey } from "./themes.js";
 
 // アプリのバージョン。更新したら sw.js の VERSION と version.json も同じ値にする
-export const APP_VERSION = "2026-12-09f";
+export const APP_VERSION = "2026-12-09g";
 
 // ============ 設定・保存 ============
 
@@ -85,15 +85,17 @@ export function escapeHtml(s) {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
-// AIの返事からタグ（[[choices:...]] [[sim:...]] [[subject:...]] [[tool:...]] [[graph:...]]）を取り出し、本文を表示用にする
+// AIの返事からタグ（[[choices:...]] [[sim:...]] [[subject:...]] [[tool:...]] [[graph:...]] [[fig:...]]）を取り出し、本文を表示用にする
 export function parseReply(raw, streaming = false) {
   const choices = [];
   const sims = [];
   let subject = null;
   const tools = [];
   const graphs = []; // グラフのタグの中身（web/graph.js で描く）
-  let text = raw.replace(/\[\[(choices|sim|subject|tool|graph):([^\]]*)\]\]/g, (_, kind, body) => {
+  const figs = []; // 図形のタグの中身（web/figure.js で描く）
+  let text = raw.replace(/\[\[(choices|sim|subject|tool|graph|fig):([^\]]*)\]\]/g, (_, kind, body) => {
     if (kind === "graph") { if (graphs.length < 3) graphs.push(body); }
+    else if (kind === "fig") { if (figs.length < 3) figs.push(body); }
     else if (kind === "choices") choices.push(...body.split("|").map((s) => s.trim()).filter(Boolean));
     else if (kind === "subject") { if (SUBJECTS[body.trim()]) subject = body.trim(); }
     else if (kind === "tool") { if (["kotoba", "sansu", "rika", "shakai"].includes(body.trim())) tools.push(body.trim()); }
@@ -101,7 +103,7 @@ export function parseReply(raw, streaming = false) {
     return "";
   });
   if (streaming) text = text.replace(/\[\[[^\]]*$/, ""); // 書きかけのタグは隠す
-  return { text: text.trim(), choices: choices.slice(0, 4), sims: [...new Set(sims)], subject, tools: [...new Set(tools)].slice(0, 2), graphs };
+  return { text: text.trim(), choices: choices.slice(0, 4), sims: [...new Set(sims)], subject, tools: [...new Set(tools)].slice(0, 2), graphs, figs };
 }
 
 // 本文を HTML にする（**太字**、改行、「|」で区切った表）
@@ -394,7 +396,7 @@ export function saveSessionProgress(session, extra = {}) {
     ...textOnlyMessages(session).slice(1).map((x) => ({
       role: x.role,
       text: x.role === "assistant" ? parseReply(toText(x.content)).text : toText(x.content),
-      ...(x.role === "assistant" && parseReply(toText(x.content)).graphs.length ? { graphs: parseReply(toText(x.content)).graphs } : {}),
+      ...(x.role === "assistant" ? (({ graphs, figs }) => ({ ...(graphs.length ? { graphs } : {}), ...(figs.length ? { figs } : {}) }))(parseReply(toText(x.content))) : {}),
     })),
   ];
   const existing = findRecord(session.id);

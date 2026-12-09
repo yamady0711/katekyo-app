@@ -5,6 +5,7 @@ import {
   getRecords, findRecord, deleteRecord, startSession, nav, isStale,
 } from "./lib.js";
 import { graphEl } from "./graph.js";
+import { figureEl } from "./figure.js";
 import { usageSection, overBudget } from "./usage.js";
 
 const STATE_ICON = { "自力で完成": "🌟", "ヒントで完成": "⭕", "未完成": "🔁" };
@@ -38,7 +39,7 @@ function conversation(r) {
   if (r.log?.length) {
     return h("div", { class: "log static" }, r.log.map((x) =>
       h("div", { class: `msg ${x.role === "user" ? "me" : "ai"}` }, h("div", { html: renderText(x.text || "") }),
-        ...(x.graphs || []).map((g) => graphEl(g, h)))));
+        ...(x.figs || []).map((f) => figureEl(f, h)), ...(x.graphs || []).map((g) => graphEl(g, h)))));
   }
   return h("pre", { class: "transcript" }, r.transcript || "（会話の記録はありません）");
 }
