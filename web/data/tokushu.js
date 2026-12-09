@@ -600,6 +600,271 @@ const ZUKEI = {
   },
 };
 
+
+// ============ 速さ（志望校の頻出：通過算・流水算） ============
+
+const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+const lcm = (a, b) => (a / gcd(a, b)) * b;
+
+export const HAYASA_TYPES = [
+  ["tabibito", "旅人算"],
+  ["tsuuka", "通過算"],
+  ["ryusui", "流水算"],
+];
+
+const HAYASA = {
+  tabibito: () => GEN.tabibito(),
+
+  tsuuka() {
+    if (Math.random() < 0.5) {
+      // 鉄橋をわたる時間
+      let v, L, B, t;
+      do { v = ri(10, 25); t = ri(20, 60); L = ri(5, 15) * 20; B = v * t - L; } while (B < 100 || B % 10 !== 0);
+      return {
+        q: `長さ${L}mの列車が、秒速${v}mで、長さ${B}mの鉄橋をわたります。列車が鉄橋をわたり始めてから、わたり終わるまでに何秒かかりますか。`,
+        answer: t, unit: "秒",
+        hints: [
+          "列車の先頭が鉄橋に入ってから、最後尾が鉄橋を出るまでの図をかいてみよう。",
+          "そのあいだに、列車の先頭（または最後尾）は何m進んだ？",
+          `進んだきょりは「鉄橋の長さ＋列車の長さ」＝${B}＋${L}mだよ。`,
+        ],
+        solution: [`進むきょり＝鉄橋＋列車の長さ：${B}＋${L}＝${B + L}（m）`, `${B + L}÷${v}＝${t}（秒）`, `「通過算は、列車の長さも進むきょりに入れる」`],
+      };
+    }
+    // 鉄橋と電柱の時間から、列車の長さを求める
+    let v, t2, d, B, L;
+    do { v = ri(10, 25); t2 = ri(6, 15); d = ri(10, 40); B = v * d; L = v * t2; } while (L > 400 || B < 150);
+    const t1 = t2 + d;
+    return {
+      q: `ある列車が、電柱の前を通りすぎるのに${t2}秒かかり、長さ${B}mの鉄橋をわたり始めてからわたり終わるまでに${t1}秒かかりました。この列車の長さは何mですか。`,
+      answer: L, unit: "m",
+      hints: [
+        "電柱を通りすぎるとき、列車が進むきょりは？（列車の長さだけ）",
+        "鉄橋のときは「鉄橋＋列車の長さ」進むね。2つの時間の差は、何を進んだ時間？",
+        `${t1}−${t2}秒で、鉄橋の${B}m分を進んだよ。そこから速さがわかる。`,
+      ],
+      solution: [
+        `時間の差 ${t1}−${t2}＝${d}（秒）で、鉄橋の長さ${B}mを進んだ`,
+        `速さ：${B}÷${d}＝秒速${v}（m）`,
+        `電柱は列車の長さだけ進むので：${v}×${t2}＝${L}（m）`,
+      ],
+    };
+  },
+
+  ryusui() {
+    let up, down, D;
+    do { up = ri(4, 14); down = ri(up + 2, 22); D = lcm(up, down); } while ((down - up) % 2 !== 0 || D > 120);
+    const tu = D / up, td = D / down, still = (up + down) / 2, flow = (down - up) / 2;
+    const askFlow = Math.random() < 0.5;
+    return {
+      q: `ある船が、川の${D}kmはなれた2つの地点を往復します。上りには${tu}時間、下りには${td}時間かかりました。${askFlow ? "川の流れの速さ" : "静水時（流れのないとき）の船の速さ"}は時速何kmですか。`,
+      answer: askFlow ? flow : still, unit: "km",
+      hints: [
+        "まず、上りの速さと下りの速さを、それぞれ求めよう。",
+        "上り＝静水時の速さ−流れの速さ、下り＝静水時の速さ＋流れの速さ。線分図にかいてみよう。",
+        askFlow ? "下りと上りの速さの差は、流れの速さの何こ分？" : "上りと下りの速さの和は、静水時の速さの何こ分？",
+      ],
+      solution: [
+        `上りの速さ：${D}÷${tu}＝時速${up}km、下りの速さ：${D}÷${td}＝時速${down}km`,
+        askFlow ? `流れの速さ＝（下り−上り）÷2：（${down}−${up}）÷2＝${flow}（km）` : `静水時の速さ＝（上り＋下り）÷2：（${up}＋${down}）÷2＝${still}（km）`,
+        "和差算と同じ形だよ（下り＝大きいほう、上り＝小さいほう）。",
+      ],
+    };
+  },
+};
+
+// ============ 割合と比（志望校の頻出：食塩水・仕事算・消去算） ============
+
+export const WARIAI_TYPES = [
+  ["shokuen", "食塩水（濃さ）"],
+  ["shigoto", "仕事算"],
+  ["shoukyo", "消去算"],
+];
+
+const WARIAI = {
+  shokuen() {
+    const kind = pick(["mix", "water", "tenbin"]);
+    if (kind === "mix") {
+      let A, B, a, b, c;
+      do { A = ri(1, 6) * 100; B = ri(1, 6) * 100; a = ri(2, 15); b = ri(2, 15); c = (A * a + B * b) / (A + B); } while (a === b || !Number.isInteger(c));
+      return {
+        q: `${a}%の食塩水${A}gと、${b}%の食塩水${B}gをまぜると、何%の食塩水になりますか。`,
+        answer: c, unit: "%",
+        hints: [
+          "濃さはそのままたせないよ。まず、それぞれにとけている食塩の重さを求めよう。",
+          `食塩の重さ＝食塩水の重さ×濃さ。${A}gの${a}%は？`,
+          "食塩の合計 ÷ 食塩水の合計 で濃さが出るよ。",
+        ],
+        solution: [
+          `食塩：${A}×${a / 100}＝${(A * a) / 100}（g）、${B}×${b / 100}＝${(B * b) / 100}（g）`,
+          `食塩の合計 ${(A * a + B * b) / 100}g、食塩水の合計 ${A + B}g`,
+          `${(A * a + B * b) / 100}÷${A + B}＝${c / 100} → ${c}%`,
+        ],
+      };
+    }
+    if (kind === "water") {
+      let A, a, W, c;
+      do { A = ri(2, 8) * 50; a = ri(4, 20); W = ri(1, 8) * 50; c = (A * a) / (A + W); } while (!Number.isInteger(c));
+      return {
+        q: `${a}%の食塩水${A}gに、水を${W}g加えると、何%の食塩水になりますか。`,
+        answer: c, unit: "%",
+        hints: [
+          "水を加えても、食塩の重さはかわらないよ。",
+          `はじめの食塩は ${A}gの${a}% だね。`,
+          `食塩水は全部で ${A}＋${W}g になる。濃さ＝食塩÷食塩水。`,
+        ],
+        solution: [`食塩：${A}×${a / 100}＝${(A * a) / 100}（g）（水を加えてもかわらない）`, `食塩水：${A}＋${W}＝${A + W}（g）`, `${(A * a) / 100}÷${A + W}＝${c / 100} → ${c}%`],
+      };
+    }
+    // てんびん図：何gまぜればよいか
+    let A, a, b, c, B;
+    do { a = ri(2, 8); b = ri(a + 4, 18); c = ri(a + 1, b - 1); A = ri(1, 6) * 100; B = (A * (c - a)) / (b - c); } while (!Number.isInteger(B) || B > 900 || B < 50);
+    return {
+      q: `${a}%の食塩水${A}gに、${b}%の食塩水を何gかまぜて、${c}%の食塩水をつくります。${b}%の食塩水を何gまぜればよいですか。`,
+      answer: B, unit: "g",
+      hints: [
+        "てんびん図をかいてみよう。左はしに" + a + "%、右はしに" + b + "%、支点が" + c + "%。",
+        `うでの長さは ${c}−${a}＝${c - a} と ${b}−${c}＝${b - c}。うでの長さの比と、重さの比はどうなる？`,
+        "うでの長さの比と、重さの比は「逆比」になるよ。",
+      ],
+      solution: [
+        `てんびんのうで：${a}%側 ${c - a}、${b}%側 ${b - c} → 比は ${c - a}：${b - c}`,
+        `重さの比はその逆比：${a}%：${b}%＝${b - c}：${c - a}`,
+        `${A}g が ${b - c} にあたるので、${b}%の食塩水は ${A}÷${b - c}×${c - a}＝${B}（g）`,
+      ],
+    };
+  },
+
+  shigoto() {
+    if (Math.random() < 0.5) {
+      let a, b, t;
+      do { a = ri(4, 30); b = ri(4, 30); t = (a * b) / (a + b); } while (a === b || !Number.isInteger(t));
+      const L = lcm(a, b);
+      return {
+        q: `ある仕事を、Aさん1人でやると${a}日、Bさん1人でやると${b}日かかります。この仕事を2人でいっしょにやると、何日で終わりますか。`,
+        answer: t, unit: "日",
+        hints: [
+          `仕事全体の量を、${a}と${b}の最小公倍数の「${L}」とおいてみよう。`,
+          `Aさんは1日に ${L}÷${a}、Bさんは1日に ${L}÷${b} の仕事ができるね。`,
+          "2人の1日分を合わせて、全体を割ろう。",
+        ],
+        solution: [`全体の仕事を${L}とする`, `1日分：Aさん ${L / a}、Bさん ${L / b} → 2人で ${L / a + L / b}`, `${L}÷${L / a + L / b}＝${t}（日）`],
+      };
+    }
+    let a, t, b;
+    do { a = ri(6, 30); t = ri(2, a - 1); b = (a * t) / (a - t); } while (!Number.isInteger(b) || b > 60);
+    const L = lcm(a, t);
+    return {
+      q: `ある仕事を、Aさん1人でやると${a}日かかり、AさんとBさんの2人でやると${t}日かかります。Bさん1人でやると、何日かかりますか。`,
+      answer: b, unit: "日",
+      hints: [
+        `仕事全体を、${a}と${t}の最小公倍数の「${L}」とおこう。`,
+        `2人の1日分は ${L}÷${t}、Aさんの1日分は ${L}÷${a}。`,
+        "その差が、Bさんの1日分だね。",
+      ],
+      solution: [`全体を${L}とする`, `2人の1日分 ${L / t}、Aさんの1日分 ${L / a}`, `Bさんの1日分：${L / t}−${L / a}＝${L / t - L / a}`, `${L}÷${L / t - L / a}＝${b}（日）`],
+    };
+  },
+
+  shoukyo() {
+    const items = pick([["りんご", "なし"], ["えんぴつ", "ノート"], ["ケーキ", "プリン"]]);
+    let A, B, p, q, r, s, m1, m2, L, diffA;
+    do {
+      A = ri(5, 20) * 10; B = ri(5, 20) * 10;
+      p = ri(1, 5); q = ri(1, 5); r = ri(1, 5); s = ri(1, 5);
+      L = lcm(q, s); m1 = L / q; m2 = L / s;
+      diffA = p * m1 - r * m2;
+    } while (A === B || diffA === 0 || p * s === q * r || m1 > 4 || m2 > 4);
+    const S1 = A * p + B * q, S2 = A * r + B * s;
+    const [x, y] = items;
+    const big = diffA > 0 ? [S1 * m1, S2 * m2] : [S2 * m2, S1 * m1];
+    const line1 = m1 === 1 ? `①はそのまま：${x}${p}個＋${y}${q}個＝${S1}円` : `①を${m1}倍：${x}${p * m1}個＋${y}${L}個＝${S1 * m1}円`;
+    const line2 = m2 === 1 ? `②はそのまま：${x}${r}個＋${y}${s}個＝${S2}円` : `②を${m2}倍：${x}${r * m2}個＋${y}${L}個＝${S2 * m2}円`;
+    return {
+      q: `${x}${p}個と${y}${q}個を買うと${S1}円です（①）。${x}${r}個と${y}${s}個を買うと${S2}円です（②）。${x}1個の値段は何円ですか。`,
+      answer: A, unit: "円",
+      hints: [
+        "①と②を、たてにならべて書いてみよう。",
+        `${y}の個数をそろえよう。${q}個と${s}個を、どちらも${L}個にするには、それぞれ何倍する？`,
+        `${y}の数がそろったら、2つの式の差を考えると、${x}だけが残るよ。`,
+      ],
+      solution: [
+        line1, line2,
+        `差を考えると、${y}が消えて：${x}${Math.abs(diffA)}個＝${big[0]}−${big[1]}＝${big[0] - big[1]}円`,
+        `${x}1個：${big[0] - big[1]}÷${Math.abs(diffA)}＝${A}（円）`,
+      ],
+    };
+  },
+};
+
+// ============ 数の性質（志望校の頻出：あまり・倍数の個数） ============
+
+export const SEISHITSU_TYPES = [
+  ["amari", "あまりの問題"],
+  ["baisuu", "倍数の個数"],
+];
+
+const SEISHITSU = {
+  amari() {
+    let a, b;
+    do { a = ri(3, 12); b = ri(3, 12); } while (a === b || lcm(a, b) > 90 || lcm(a, b) === Math.max(a, b));
+    const L = lcm(a, b);
+    if (Math.random() < 0.5) {
+      // 同じあまり
+      const r = ri(1, Math.min(a, b) - 1);
+      const n = Math.ceil((100 - r) / L), ans = L * n + r;
+      return {
+        q: `${a}でわっても${b}でわっても${r}あまる整数のうち、いちばん小さい3けたの数はいくつですか。`,
+        answer: ans, unit: "",
+        hints: [
+          `${r}をひいた数は、${a}でも${b}でもわり切れるね。`,
+          `${a}と${b}の公倍数は、最小公倍数の倍数。最小公倍数はいくつ？`,
+          `「${L}の倍数＋${r}」の形の数で、100以上でいちばん小さいものを探そう。`,
+        ],
+        solution: [`${r}をひくと、${a}と${b}の公倍数 → ${L}の倍数`, `求める数は「${L}の倍数＋${r}」`, `${L}×${n}＋${r}＝${ans}（${L}×${n - 1}＋${r}＝${L * (n - 1) + r}は2けた）`],
+      };
+    }
+    // 不足が同じ
+    const d = ri(1, Math.min(a, b) - 1);
+    const n = Math.floor((99 + d) / L), ans = L * n - d;
+    return {
+      q: `${a}でわると${a - d}あまり、${b}でわると${b - d}あまる整数のうち、いちばん大きい2けたの数はいくつですか。`,
+      answer: ans, unit: "",
+      hints: [
+        `あまりではなく「あと何こあればわり切れるか（不足）」を考えよう。${a}でわって${a - d}あまる数は、あと何こでわり切れる？`,
+        `どちらも、あと${d}こたすとわり切れるね。${d}をたした数は、${a}と${b}の何？`,
+        `「${L}の倍数−${d}」の形の数で、99以下のいちばん大きいものを探そう。`,
+      ],
+      solution: [`どちらも、あと${d}あればわり切れる（不足が同じ）`, `求める数は「${L}の倍数−${d}」`, `${L}×${n}−${d}＝${ans}（${L}×${n + 1}−${d}＝${L * (n + 1) - d}は3けた）`],
+    };
+  },
+
+  baisuu() {
+    let a, b;
+    do { a = ri(2, 9); b = ri(2, 9); } while (a === b || a % b === 0 || b % a === 0);
+    const L = lcm(a, b);
+    const N = ri(10, 30) * 10;
+    const na = Math.floor(N / a), nb = Math.floor(N / b), nl = Math.floor(N / L);
+    const kind = pick(["either", "neither"]);
+    const ans = kind === "either" ? na + nb - nl : N - (na + nb - nl);
+    return {
+      q: `1から${N}までの整数のうち、${kind === "either" ? `${a}または${b}でわり切れる数` : `${a}でも${b}でもわり切れない数`}は何個ありますか。`,
+      answer: ans, unit: "個",
+      hints: [
+        `${a}の倍数、${b}の倍数は、それぞれ何個ある？（${N}÷${a}の商）`,
+        `${a}の倍数と${b}の倍数をたすと、両方の倍数（${L}の倍数）を2回数えているよ。ベン図をかいてみよう。`,
+        kind === "either" ? `${a}の倍数＋${b}の倍数−${L}の倍数` : `まず「${a}または${b}でわり切れる数」を求めて、全体の${N}個からひこう。`,
+      ],
+      solution: [
+        `${a}の倍数：${N}÷${a}＝${na}あまり… → ${na}個、${b}の倍数：${nb}個`,
+        `両方（${L}の倍数）：${nl}個`,
+        `${a}または${b}でわり切れる数：${na}＋${nb}−${nl}＝${na + nb - nl}（個）`,
+        ...(kind === "neither" ? [`わり切れない数：${N}−${na + nb - nl}＝${ans}（個）`] : []),
+      ],
+    };
+  },
+};
+
 // ============ 問題をつくる ============
 
 export const SANSU_GROUPS = [
@@ -607,11 +872,16 @@ export const SANSU_GROUPS = [
   ["baai", "場合の数", BAAI_TYPES, BAAI],
   ["kisoku", "規則性", KISOKU_TYPES, KISOKU],
   ["zukei", "図形", ZUKEI_TYPES, ZUKEI],
+  ["hayasa", "速さ", HAYASA_TYPES, HAYASA],
+  ["wariai", "割合と比", WARIAI_TYPES, WARIAI],
+  ["seishitsu", "数の性質", SEISHITSU_TYPES, SEISHITSU],
 ];
 
-// type："tsurukame" などの種類、または "mix:tokushu" のようにグループ内でまぜる
+// type："tsurukame" などの種類、または "mix:tokushu" のようにグループ内でまぜる、
+// "list:tsuuka,shokuen" のように種類を並べると、その中からまぜる（志望校の頻出分野）
 export function makeProblem(type) {
   let t = type;
+  if (t.startsWith("list:")) t = pick(t.slice(5).split(","));
   if (type === "mix") t = "mix:tokushu";
   if (t.startsWith("mix:")) {
     const g = SANSU_GROUPS.find((x) => x[0] === t.slice(4));

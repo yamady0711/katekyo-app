@@ -436,3 +436,65 @@ button.thumb { border: none; padding: 0; }
 .review-photo { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; border-top: 1px solid var(--line); padding-top: 8px; }
 .review-photo .main { display: flex; flex-direction: column; min-width: 0; flex: 1 1 200px; }
 .review-photo .date { font-size: 13px; color: var(--sub); }
+
+/* ---------- 志望校対策 ---------- */
+.small { font-size: 13px; }
+.school-entry {
+  display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: center; width: 100%; text-align: left;
+  border: none; border-radius: var(--radius); padding: 14px 16px; margin-bottom: 14px;
+  background: linear-gradient(135deg, #1f3c88, #2f6fdf); color: #fff; box-shadow: 0 2px 8px rgba(20,30,60,.12);
+}
+.school-entry .emoji { font-size: 32px; grid-row: span 2; }
+.school-entry-main b { display: block; font-size: 20px; }
+.school-entry-main .desc { font-size: 15px; opacity: .95; }
+.school-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.school-chip { font-size: 12px; background: rgba(255,255,255,.18); border-radius: 999px; padding: 2px 9px; }
+.school-chip.done { opacity: .45; text-decoration: line-through; }
+.phase-box { background: #eef4ff; border: 1px solid #cfdcf7; border-radius: 14px; padding: 12px 14px; margin-bottom: 14px; }
+.phase-box ul, .tips ul, .points { margin: 6px 0 4px; padding-left: 1.2em; }
+.phase-box li, .tips li, .points li { margin: 2px 0; }
+.school-list { display: grid; gap: 8px; }
+.school-row {
+  display: flex; align-items: center; gap: 12px; width: 100%; text-align: left;
+  background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px;
+}
+.school-row.done { opacity: .5; }
+.school-row .emoji { font-size: 26px; }
+.school-row-main { flex: 1; display: grid; }
+.role { font-size: 12px; font-weight: 700; color: var(--blue); background: #e6efff; border-radius: 999px; padding: 1px 8px; margin-left: 8px; vertical-align: middle; }
+.days { color: var(--blue); white-space: nowrap; }
+.days b { font-size: 24px; margin: 0 2px; }
+.days.big { font-size: 22px; font-weight: 800; }
+.school-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.school-date { font-size: 18px; }
+.format-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 6px; }
+.format-grid > div { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; display: grid; text-align: center; }
+.format-grid b { font-size: 13px; }
+@media (max-width: 420px) { .format-grid { grid-template-columns: repeat(2, 1fr); } }
+.tips { background: #fffaf0; border: 1px solid #f1dfb6; border-radius: 12px; padding: 10px 12px; margin: 10px 0; }
+.big-action.kakomon-photo { background: linear-gradient(135deg, #2f6fdf, #4b8bf0); color: #fff; margin: 6px 0 4px; }
+.big-action .desc { font-size: 14px; opacity: .92; }
+.school-subject { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; margin-bottom: 8px; }
+.school-subject summary { display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; font-size: 18px; }
+.school-subject summary::-webkit-details-marker { display: none; }
+.school-subject summary .muted { margin-left: auto; font-size: 13px; }
+.school-subject.kokugo summary b { color: var(--kokugo); }
+.school-subject.sansu summary b { color: var(--sansu); }
+.school-subject.tentai summary b { color: var(--tentai); }
+.school-subject.chiri summary b { color: var(--chiri); }
+.school-actions { display: grid; gap: 8px; margin: 8px 0 4px; }
+.school-actions .btn { text-align: left; font-size: 15px; }
+.score-list { display: grid; gap: 8px; }
+.score-row { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.score-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.score-total { font-size: 20px; font-weight: 800; }
+.score-diff { font-size: 13px; font-weight: 700; border-radius: 999px; padding: 2px 10px; }
+.score-diff.ok { background: #e3f6ec; color: var(--ok); }
+.score-diff.ng { background: #fdecec; color: var(--bad); }
+.score-top .btn { margin-left: auto; }
+.score-form { display: grid; gap: 8px; }
+.score-form input { width: 100%; }
+.form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.form-grid label { display: grid; }
+.text-input { border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: #fff; }
+.score-form .num-input, .score-form .text-input { font-size: 17px; font-weight: 400; text-align: left; padding: 10px; margin: 0; border-width: 1px; }

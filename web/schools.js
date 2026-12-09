@@ -1,0 +1,354 @@
+// 志望校対策：学校ごとの試験の形・よく出る分野、類題、過去問の写真、過去問の得点記録、入試までの日数
+// 出題傾向は塾・家庭教師会社などの公開分析にもとづく目安（手元の過去問の形を正とする）。
+// AIに渡す詳しいプロフィールは prompts/schools/*.md（キーはここと同じ。モード名は kakomon-<キー>）
+import { SUBJECTS, h, $app, $overlay, closeOverlay, topbar, go, lsGet, lsSet, newId, confirmDialog, startSession, closeCurrentSession, idb, toast } from "./lib.js";
+import { startSchoolDrill } from "./tools.js";
+
+// 入試日（受ける順）
+export const SCHOOLS = {
+  toho: {
+    name: "桐朋中", date: [2027, 2, 1], round: "第1回", role: "第一志望", emoji: "🌳",
+    format: [["国語", "50分・100点"], ["算数", "50分・100点"], ["理科", "30分・60点"], ["社会", "30分・60点"]], max: 320,
+    passNote: "合格最低点のめやす：第1回 188〜200点くらい",
+    tips: ["算数で差がつく学校。前半の計算・一行問題を落とさない", "国語は字数制限のない記述が中心。要素を選んで短くまとめる"],
+    subjects: {
+      sansu: {
+        points: ["式や考え方を書く問題が毎年1〜2題", "よく出る：数の性質・平面図形（三角形・相似）・速さ（旅人・通過・流水）・比・消去算"],
+        drill: ["amari", "baisuu", "tsuuka", "ryusui", "tabibito", "shoukyo", "menseki", "kakudo"],
+        ai: [["式と考え方を書く文章題", "速さ・比・数の性質の文章題。答えだけでなく式と考え方を書く形式（桐朋の大問3・4の形）"],
+          ["平面図形（相似・面積比）", "三角形を組み合わせた図形の面積・相似・面積比"],
+          ["速さの応用", "旅人算・通過算・流水算の応用。比を使って解く"]],
+      },
+      kokugo: {
+        points: ["読解2題（物語・説明）で記述が中心", "字数制限のない記述が多い（解答らんは短め・50字くらいの量）", "漢字の書き取りは落とさない"],
+        ai: [["物語：気持ち・理由の記述", "物語文で、登場人物の気持ちや行動の理由を説明する記述。字数指定なし・解答らん2行"],
+          ["説明文：言いかえ・理由の記述", "説明文で、筆者の考えの言いかえや理由を説明する記述。字数指定なし・解答らん2行"]],
+        tool: ["kotoba", "漢字・語句（ことばクイズ）"],
+      },
+      rika: {
+        points: ["実験・観察の問題がほとんど", "グラフや表から計算・分析する力が問われる"],
+        ai: [["実験の表・グラフの読み取りと計算", "実験の結果の表やグラフから計算する問題（てこ・ばね・電流・水溶液・気体など）"],
+          ["実験の理由を説明する記述", "実験の条件と結果から、理由を説明する記述"]],
+      },
+      shakai: {
+        points: ["大問3題くらい。基礎知識が中心で記述もある", "地理はグラフ・地図の読み取りがよく出る"],
+        ai: [["グラフ・地図の読み取り", "地理のグラフや地図（文で説明したもの）の読み取りと、理由の記述（1〜2文）"],
+          ["歴史・公民の短い記述", "歴史や公民のしくみ・できごとの理由を1〜2文で説明する記述"]],
+      },
+    },
+  },
+  gakushuin: {
+    name: "学習院中等科", date: [2027, 2, 2], round: "第1回", role: "併願", emoji: "🌸",
+    format: [["国語", "50分・100点"], ["算数", "50分・100点"], ["理科", "40分・80点？"], ["社会", "40分・80点？"]], max: 360,
+    passNote: "理科・社会の時間・配点は資料によってちがう。過去問の表紙で確認してね",
+    tips: ["算数の文章題は式・考え方を書く（部分点あり）", "国語は本文が長い。社会は問題数が多くスピード勝負"],
+    subjects: {
+      sansu: {
+        points: ["文章題は式や考え方を書く形式（式がないと点にならないことも）", "平面図形は必ず出る。数の性質・速さ・特殊算（つるかめ・仕事算）・規則性・論理も"],
+        drill: ["menseki", "ougi", "kakudo", "amari", "baisuu", "tabibito", "tsurukame", "shigoto", "shuki"],
+        ai: [["式と考え方を書く文章題", "特殊算・速さ・比の文章題。何を求めた式かがわかるように式と考え方を書く形式（部分点を取る書き方）"],
+          ["平面図形", "平面図形の面積・角度・図形の移動"],
+          ["論理・推理", "条件から順番や組み合わせを推理する問題"]],
+      },
+      kokugo: {
+        points: ["物語文＋説明文。本文が長い（6000〜9000字の年も）", "選択・抜き出し・記述といろいろ。記述はふえている", "漢字の書き取りがある"],
+        ai: [["本文から根拠を探す記述", "物語文または説明文で、本文の根拠をもとに自分の言葉でまとめる記述（40〜60字めやす）"],
+          ["気持ちの説明", "物語文で、場面の気持ちとそのわけを説明する記述（40〜60字めやす）"]],
+        tool: ["kotoba", "漢字・語句（ことばクイズ）"],
+      },
+      rika: {
+        points: ["4分野から出る（物理がやや多め）", "記号・用語が中心で、1行くらいの短い記述も"],
+        ai: [["実験と計算", "物理・化学の実験の結果から計算する問題"],
+          ["1行の理由記述", "実験・観察の結果について、理由を1行で書く記述"]],
+      },
+      shakai: {
+        points: ["歴史・地理・公民をバランスよく。分野をまたいだ理解", "各分野で20〜35字くらいの論述。問題数が多い"],
+        ai: [["30字くらいの論述", "歴史・地理・公民のどれかで、理由やしくみを20〜35字で説明する論述"],
+          ["分野をまたぐ問題", "地理と歴史、歴史と公民などをつなげたテーマの問題（知識＋短い論述）"]],
+      },
+    },
+  },
+  seikei: {
+    name: "成蹊中", date: [2027, 2, 4], round: "第2回", role: "併願", emoji: "🍑",
+    format: [["国語", "50分・100点"], ["算数", "50分・100点"], ["理科", "30分・50点"], ["社会", "30分・50点"]], max: 300,
+    passNote: "合格最低点のめやす：200点前後（年・回で変わる）。最近の過去問は学校のサイトにある",
+    tips: ["算数は問題数が多い。スピードと正確さ", "国語・社会は記述が多い。理科は長い文章を読む問題"],
+    subjects: {
+      sansu: {
+        points: ["1 計算 → 2 小問集合 → 3以降テーマ別", "よく出る：点の移動・平面図形・立体図形・食塩水・速さ・特殊算"],
+        drill: ["shokuen", "tabibito", "tsuuka", "menseki", "ougi", "taiseki", "hyomen", "tsurukame"],
+        ai: [["点の移動とグラフ", "長方形などの辺上を点が動き、三角形の面積の変化をグラフと対応させる問題"],
+          ["立体図形", "立体の体積・表面積・切断や水の深さの問題"]],
+      },
+      kokugo: {
+        points: ["説明文＋物語・随筆。記述の比重が大きい", "自分の考えを書かせる問題も。時間が足りなくなりやすい"],
+        ai: [["筆者の考えをまとめる記述", "説明文で、筆者の考えを60〜80字でまとめる記述"],
+          ["自分の考えを書く記述", "文章の内容をふまえて、自分の考えと理由を60〜80字で書く記述"]],
+        tool: ["kotoba", "漢字・語句（ことばクイズ）"],
+      },
+      rika: {
+        points: ["実験・観察が多く、写真・図表が使われる（生物がやや多め）", "科学の歴史などの長い文章を読んで答える問題"],
+        ai: [["長い文章を読む問題", "科学者の発見や実験の流れを書いた文章を読んで、読み取りと理由の記述に答える問題"],
+          ["生物の実験・観察", "生物の実験・観察の結果を読み取って考察する問題"]],
+      },
+      shakai: {
+        points: ["大問2題・設問10問くらい。資料の読み取りと記述が中心", "よく出る：明治以降の近代史・公民（政治）・時事"],
+        ai: [["近代史の資料と記述", "明治以降の近代史について、短い資料を読み取って理由を2〜3文で説明する問題"],
+          ["政治のしくみ", "公民（国会・内閣・裁判所・地方自治など）のしくみを資料から考えて説明する問題"]],
+      },
+    },
+  },
+  seijo: {
+    name: "成城中", date: [2027, 2, 5], round: "", role: "併願", emoji: "⭐",
+    format: [["国語", "50分・100点"], ["算数", "50分・100点"], ["理科", "30分・60点？"], ["社会", "30分・60点？"]], max: 320,
+    passNote: "新宿区の男子校（成城学園とは別）。理科・社会の時間・配点は過去問で確認してね",
+    tips: ["算数・国語で差がつく。基本〜標準を確実に", "国語は「50字以内」の記述と、四字熟語・慣用句・ことわざ"],
+    subjects: {
+      sansu: {
+        points: ["よく出る：平面図形・速さ（ダイヤグラム）・規則性・場合の数・約数と倍数", "大問4あたりで考え方や式を書く問題が出る年も"],
+        drill: ["menseki", "ougi", "tabibito", "shuki", "tousa", "gun", "narabi", "michi", "baisuu", "amari"],
+        ai: [["ダイヤグラム（速さのグラフ）", "2人の動きをダイヤグラム（文で説明したグラフ）から読み取る速さの問題"],
+          ["式と考え方を書く問題", "規則性・場合の数・図形の問題で、考え方や式を書く形式"]],
+      },
+      kokugo: {
+        points: ["読解2題＋知識（漢字・四字熟語・慣用句・ことわざ）", "記述は「50字以内」くらいの字数指定が多い"],
+        ai: [["50字以内の記述", "物語文または説明文で、理由や気持ちを50字以内で説明する記述"]],
+        tool: ["kotoba", "四字熟語・慣用句・ことわざ（ことばクイズ）"],
+      },
+      rika: {
+        points: ["問題数が多く、時間がきびしい", "記述もある。時事とからめた出題が特徴"],
+        ai: [["時事とからめた理科", "身近な現象や最近の話題から入る、基本の知識と短い理由の記述"]],
+      },
+      shakai: {
+        points: ["リード文が長い。大半は記号選択", "各大問に字数制限のある記述が1問くらい。時事がよく出る"],
+        ai: [["リード文＋記述", "短いリード文を読んで、知識の選択問題と30〜40字の記述に答える問題"]],
+      },
+    },
+  },
+};
+export const SCHOOL_KEYS = Object.keys(SCHOOLS);
+const SUBJECT_ORDER = ["sansu", "kokugo", "rika", "shakai"];
+
+// ============ 入試までの日数 ============
+
+const dayStart = (d = new Date()) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+export function daysUntil(key, now = new Date()) {
+  const [y, m, d] = SCHOOLS[key].date;
+  return Math.round((new Date(y, m - 1, d) - dayStart(now)) / 86400000);
+}
+const dateLabel = (key) => { const [y, m, d] = SCHOOLS[key].date; return `${m}/${d}(${"日月火水木金土"[new Date(y, m - 1, d).getDay()]})`; };
+// まだ終わっていない、いちばん近い入試（当日もふくむ）
+export const nextSchool = (now = new Date()) => SCHOOL_KEYS.find((k) => daysUntil(k, now) >= 0) || null;
+
+// 今の時期のおすすめ（入試までの日数で変える。塾の方針を優先）
+function phaseAdvice(now = new Date()) {
+  const next = nextSchool(now);
+  if (!next) return { title: "入試おつかれさま！", items: ["ここまで本当によくがんばったね。"] };
+  const d0 = daysUntil(SCHOOL_KEYS[0], now);
+  const n = SCHOOLS[next];
+  if (d0 < 0 || d0 === 0) {
+    const d = daysUntil(next, now);
+    return { title: d === 0 ? `今日は ${n.name} の入試` : `次は ${n.name}（${dateLabel(next)}）`, items: [
+      `${n.name}の「試験の形」と「本番のコツ」を見て、時間配分を思い出そう。`,
+      "新しい問題より、計算・漢字と、まちがえた問題の見直しを少しだけ。",
+      "早く寝る。前の日の結果は気にせず、次の1校に集中。",
+    ] };
+  }
+  if (d0 <= 7) return { title: "本番直前（1週間）", items: [
+    "新しいことより、まちがえた問題の解き直し・計算・漢字・時事の確認。",
+    "過去問は時間を計って1回分だけ。本番と同じ時間帯に解くと効果的。",
+    "夜ふかしせず、朝型に。",
+  ] };
+  if (d0 <= 30) return { title: "1月（仕上げ）", items: [
+    "桐朋の過去問は2周目。まちがえた問題は類題で確認。",
+    "併願校（学習院・成蹊・成城）は、各2〜3年分で形式に慣れる。",
+    "点数を「過去問の記録」に入れて、合格最低点との差を見よう。",
+  ] };
+  return { title: "12月（過去問と弱点つぶし）", items: [
+    "桐朋の過去問を週に1〜2回分。解いたら写真で、まちがえた問題を先生に聞こう。",
+    "併願校は1年分ずつ解いて、試験の形をつかむ。",
+    "算数は「頻出分野のれんしゅう」を毎日5問。",
+  ] };
+}
+
+// ホームのカード
+export function schoolHomeCard() {
+  const next = nextSchool();
+  if (!next) return null;
+  const d = daysUntil(next);
+  return h("button", { class: "school-entry", onclick: () => go("#schools") },
+    h("span", { class: "emoji" }, "🎯"),
+    h("span", { class: "school-entry-main" },
+      h("b", {}, "志望校対策"),
+      h("span", { class: "desc" }, d === 0 ? `今日は ${SCHOOLS[next].name} の入試！` : `次は ${SCHOOLS[next].name} ${dateLabel(next)} まで あと${d}日`)),
+    h("span", { class: "school-chips" }, SCHOOL_KEYS.map((k) => {
+      const dd = daysUntil(k);
+      return h("span", { class: `school-chip ${dd < 0 ? "done" : ""}` }, `${SCHOOLS[k].name.replace(/中等科|中$/, "")} ${dateLabel(k).replace(/\(.\)/, "")}`);
+    })));
+}
+
+// ============ 過去問の得点記録 ============
+
+const SCORE_KEY = "katekyo.kakomon";
+export const getScores = () => lsGet(SCORE_KEY, []);
+const saveScores = (list) => lsSet(SCORE_KEY, list);
+
+// ============ 画面：志望校の一覧 ============
+
+export function viewSchools() {
+  const adv = phaseAdvice();
+  $app.replaceChildren(
+    topbar("🎯 志望校対策", "#"),
+    h("div", { class: "page" },
+      h("div", { class: "phase-box" },
+        h("b", {}, `📅 ${adv.title}`),
+        h("ul", {}, adv.items.map((t) => h("li", {}, t))),
+        h("div", { class: "muted small" }, "※ 目安です。塾の先生の方針を優先してね")),
+      h("div", { class: "school-list" }, SCHOOL_KEYS.map((k) => {
+        const s = SCHOOLS[k], d = daysUntil(k), n = getScores().filter((x) => x.school === k).length;
+        return h("button", { class: `school-row ${d < 0 ? "done" : ""}`, onclick: () => go(`#school/${k}`) },
+          h("span", { class: "emoji" }, s.emoji),
+          h("span", { class: "school-row-main" },
+            h("b", {}, `${s.name}`, h("span", { class: "role" }, s.role)),
+            h("span", { class: "muted" }, `${dateLabel(k)} ${s.round}　過去問の記録 ${n}回分`)),
+          h("span", { class: "days" }, d > 0 ? h("span", {}, "あと", h("b", {}, String(d)), "日") : d === 0 ? h("b", {}, "今日") : "おわり"));
+      })),
+      h("p", { class: "muted small", style: "margin-top:14px" }, "出題の特徴は、塾や家庭教師の会社が公開している分析をもとにした目安です。手元の過去問の形を正としてね。")),
+  );
+}
+
+// ============ 画面：学校のページ ============
+
+export function viewSchool(key) {
+  const s = SCHOOLS[key];
+  if (!s) return go("#schools");
+  const d = daysUntil(key);
+
+  const subjectBlock = (sub) => {
+    const info = s.subjects[sub];
+    const S = SUBJECTS[sub];
+    return h("details", { class: `school-subject ${S.cls}`, open: sub === "sansu" },
+      h("summary", {}, h("span", { class: "emoji" }, S.emoji), h("b", {}, S.label), h("span", { class: "muted" }, s.format.find((f) => f[0] === S.label)?.[1] ?? "")),
+      h("ul", { class: "points" }, info.points.map((t) => h("li", {}, t))),
+      h("div", { class: "school-actions" },
+        info.drill ? h("button", { class: "btn wide", onclick: () => startSchoolDrill(info.drill, `${s.name}の頻出分野`, `#school/${key}`) },
+          "🧮 頻出分野のれんしゅう（5問・答えはプログラムが計算）") : null,
+        info.ai.map(([label, desc]) => h("button", { class: "btn ghost wide", onclick: () => startRuidai(key, sub, label, desc) }, `✏️ 類題：${label}`)),
+        info.tool ? h("button", { class: "btn plain wide", onclick: () => go(`#tool/${info.tool[0]}`) }, `🔤 ${info.tool[1]}`) : null));
+  };
+
+  $app.replaceChildren(
+    topbar(`${s.emoji} ${s.name}`, "#schools"),
+    h("div", { class: "page" },
+      h("div", { class: "school-head" },
+        h("div", {}, h("b", { class: "school-date" }, `${dateLabel(key)} ${s.round}`), h("span", { class: "role" }, s.role)),
+        h("div", { class: "days big" }, d > 0 ? `あと${d}日` : d === 0 ? "今日！" : "おわり")),
+      h("div", { class: "format-grid" }, s.format.map(([sub, f]) => h("div", {}, h("span", { class: "muted" }, sub), h("b", {}, f)))),
+      h("div", { class: "muted small" }, `合計${s.max}点。${s.passNote}`),
+      h("div", { class: "tips" }, h("b", {}, "本番のコツ"), h("ul", {}, s.tips.map((t) => h("li", {}, t)))),
+
+      h("button", { class: "big-action kakomon-photo", onclick: () => startKakomonPhoto(key) },
+        h("span", { class: "emoji" }, "📷"),
+        h("span", {}, h("b", {}, "過去問を写真で聞く"), h("span", { class: "desc" }, "解いた過去問のわからなかった問題を撮ろう。最後に似た問題（類題）も出るよ"))),
+
+      h("h2", { class: "section-title" }, "教科ごとの特徴と類題"),
+      ...SUBJECT_ORDER.map(subjectBlock),
+
+      h("h2", { class: "section-title" }, "過去問の記録（点数）"),
+      scoreSection(key)),
+  );
+}
+
+async function startRuidai(key, subject, label, desc) {
+  const s = SCHOOLS[key];
+  const current = await idb.get("current");
+  if (current && !(await confirmDialog("とちゅうの学習があるよ。新しく始める？", "新しく始める", "とちゅうの学習は、そこまで「ふりかえり」に記録されるよ"))) return;
+  await startSession({
+    subject, apiMode: `kakomon-${key}`,
+    seedText: `【類題れんしゅう】\n【志望校】${s.name}\n【教科】${SUBJECTS[subject].label}\n【分野・形式】${label}：${desc}\n\n${s.name}の入試に出そうな類題を1問出してください。`,
+    seedLabel: `${s.name}の類題：${SUBJECTS[subject].label}・${label}`,
+  });
+  go("#chat");
+}
+
+async function startKakomonPhoto(key) {
+  const current = await idb.get("current");
+  if (current && !(await confirmDialog("とちゅうの学習があるよ。新しく始める？", "新しく始める", "とちゅうの学習は、そこまで「ふりかえり」に記録されるよ"))) return;
+  await closeCurrentSession();
+  go(`#setup/kakomon/${key}`);
+}
+
+// ---------- 過去問の得点記録 ----------
+
+function scoreSection(key) {
+  const s = SCHOOLS[key];
+  const wrap = h("div", { class: "score-section" });
+  const draw = () => {
+    const list = getScores().filter((x) => x.school === key).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+    // 教科ごとの平均得点率（どの教科をのばすと合格に近いか）
+    const rates = s.format.map(([label, f]) => {
+      const sub = SUBJECT_ORDER.find((k) => SUBJECTS[k].label === label);
+      const full = Number((f.match(/(\d+)点/) || [])[1]) || null;
+      const vals = list.map((x) => x.scores?.[sub]).filter((v) => typeof v === "number");
+      return { label, sub, full, avg: vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null };
+    });
+    const weakest = rates.filter((r) => r.avg != null && r.full).sort((a, b) => a.avg / a.full - b.avg / b.full)[0];
+    wrap.replaceChildren(...[
+      list.length ? h("div", { class: "score-list" }, list.map((x) => {
+        const total = SUBJECT_ORDER.reduce((a, k) => a + (x.scores?.[k] ?? 0), 0);
+        const diff = typeof x.pass === "number" ? total - x.pass : null;
+        return h("div", { class: "score-row" },
+          h("div", { class: "score-top" },
+            h("b", {}, `${x.year}年度 ${x.round || ""}`),
+            h("span", { class: "score-total" }, `${total}点`),
+            diff != null ? h("span", { class: `score-diff ${diff >= 0 ? "ok" : "ng"}` }, diff >= 0 ? `合格最低点 +${diff}` : `あと${-diff}点`) : null,
+            h("button", { class: "btn small plain", onclick: async () => {
+              if (!(await confirmDialog("この記録を消す？", "消す"))) return;
+              saveScores(getScores().filter((y) => y.id !== x.id)); draw();
+            } }, "消す")),
+          h("div", { class: "muted small" }, SUBJECT_ORDER.map((k) => `${SUBJECTS[k].label} ${x.scores?.[k] ?? "－"}`).join("　"),
+            typeof x.pass === "number" ? `　（合格最低点 ${x.pass}）` : "", x.memo ? `　メモ：${x.memo}` : ""));
+      })) : h("p", { class: "muted" }, "まだ記録がありません。過去問を解いたら点数を入れよう（おうちの人と）。"),
+      weakest && list.length >= 1 ? h("div", { class: "tips" }, `📈 平均の得点率がいちばん低いのは「${weakest.label}」（${Math.round((weakest.avg / weakest.full) * 100)}%）。ここをのばすと合格に近づくよ。`) : null,
+      h("button", { class: "btn ghost wide", style: "margin-top:10px", onclick: () => scoreForm(key, draw) }, "＋ 点数を記録する"),
+    ].filter(Boolean));
+  };
+  draw();
+  return wrap;
+}
+
+function scoreForm(key, onSaved) {
+  const s = SCHOOLS[key];
+  const num = (ph) => h("input", { type: "text", inputmode: "numeric", class: "num-input", placeholder: ph, autocomplete: "off" });
+  const year = num("年度（例 2025）");
+  const round = h("input", { type: "text", placeholder: "回（例 第1回）", value: s.round, class: "text-input" });
+  const inputs = Object.fromEntries(SUBJECT_ORDER.map((k) => [k, num(SUBJECTS[k].label)]));
+  const pass = num("合格最低点（過去問集にあれば）");
+  const memo = h("input", { type: "text", placeholder: "メモ（時間が足りなかった など）", class: "text-input" });
+  const toNum = (el) => { const v = String(el.value).replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/[^0-9]/g, ""); return v ? Number(v) : null; };
+  const save = () => {
+    const y = toNum(year);
+    if (!y) { year.focus(); return; }
+    const scores = Object.fromEntries(SUBJECT_ORDER.map((k) => [k, toNum(inputs[k])]).filter(([, v]) => v != null));
+    if (!Object.keys(scores).length) { inputs.sansu.focus(); return; }
+    const list = getScores();
+    list.push({ id: newId(), school: key, year: y, round: round.value.trim(), scores, pass: toNum(pass), memo: memo.value.trim(), date: new Date().toISOString() });
+    saveScores(list);
+    closeOverlay();
+    toast("記録したよ");
+    onSaved();
+  };
+  $overlay.replaceChildren(h("div", { class: "dialog score-form" },
+    h("h3", {}, `${s.name}の過去問の点数`),
+    h("div", { class: "form-grid" }, year, round),
+    h("div", { class: "form-grid" }, SUBJECT_ORDER.map((k) => h("label", {}, h("span", { class: "muted small" }, `${SUBJECTS[k].label}`), inputs[k]))),
+    pass, memo,
+    h("div", { class: "row" },
+      h("button", { class: "btn plain", onclick: closeOverlay }, "やめる"),
+      h("button", { class: "btn", onclick: save }, "記録する"))));
+  $overlay.hidden = false;
+  year.focus();
+}
+
+// チャットの見出しに使う（kakomon-<キー> → 学校名）
+export const schoolOfMode = (mode) => (mode?.startsWith("kakomon-") ? SCHOOLS[mode.slice(8)] ?? null : null);
