@@ -540,3 +540,11 @@ button.thumb { border: none; padding: 0; }
 .home-card.study { background: linear-gradient(135deg, #17785a, #27a777); }
 .home-foot { margin-top: 26px; text-align: center; }
 .link-small { border: none; background: none; color: var(--sub); font-size: 14px; text-decoration: underline; padding: 8px; }
+
+/* ---------- ざっくりガイド ---------- */
+.guide-link { display: block; width: 100%; margin: 4px 0 10px; border: 1px dashed #b9c6e4; background: #f7f9ff; color: var(--blue); border-radius: 12px; padding: 10px 12px; font-weight: 700; text-align: left; font-size: 15px; }
+.guide-intro { font-size: 17px; font-weight: 700; margin: 0 0 12px; }
+.guide-card { background: var(--card); border: 1px solid var(--line); border-left-width: 6px; border-radius: 14px; padding: 10px 14px; margin-bottom: 10px; }
+.guide-card.sansu { border-left-color: var(--sansu); } .guide-card.kokugo { border-left-color: var(--kokugo); }
+.guide-card.tentai { border-left-color: var(--tentai); } .guide-card.chiri { border-left-color: var(--chiri); }
+.guide-card ul { margin: 6px 0 2px; padding-left: 1.2em; } .guide-card li { margin: 3px 0; }
