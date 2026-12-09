@@ -239,53 +239,6 @@ const dateLabel = (key) => { const [y, m, d] = SCHOOLS[key].date; return `${m}/$
 // まだ終わっていない、いちばん近い入試（当日もふくむ）
 export const nextSchool = (now = new Date()) => SCHOOL_KEYS.find((k) => daysUntil(k, now) >= 0) || null;
 
-// 今の時期のおすすめ（入試までの日数で変える。塾の方針を優先）
-function phaseAdvice(now = new Date()) {
-  const next = nextSchool(now);
-  if (!next) return { title: "入試おつかれさま！", items: ["ここまで本当によくがんばったね。"] };
-  const d0 = daysUntil(SCHOOL_KEYS[0], now);
-  const n = SCHOOLS[next];
-  if (d0 < 0 || d0 === 0) {
-    const d = daysUntil(next, now);
-    return { title: d === 0 ? `今日は ${n.name} の入試` : `次は ${n.name}（${dateLabel(next)}）`, items: [
-      `${n.name}の「試験の形」と「本番のコツ」を見て、時間配分を思い出そう。`,
-      "新しい問題より、計算・漢字と、まちがえた問題の見直しを少しだけ。",
-      "早く寝る。前の日の結果は気にせず、次の1校に集中。",
-    ] };
-  }
-  if (d0 <= 7) return { title: "本番直前（1週間）", items: [
-    "新しいことより、まちがえた問題の解き直し・計算・漢字・時事の確認。",
-    "過去問は時間を計って1回分だけ。本番と同じ時間帯に解くと効果的。",
-    "夜ふかしせず、朝型に。",
-  ] };
-  if (d0 <= 30) return { title: "1月（仕上げ）", items: [
-    "桐朋の過去問は2周目。まちがえた問題は類題で確認。",
-    "併願校（学習院・成蹊・成城）は、各2〜3年分で形式に慣れる。",
-    "点数を「過去問の記録」に入れて、合格最低点との差を見よう。",
-  ] };
-  return { title: "12月（過去問と弱点つぶし）", items: [
-    "桐朋の過去問を週に1〜2回分。解いたら写真で、まちがえた問題を先生に聞こう。",
-    "併願校は1年分ずつ解いて、試験の形をつかむ。",
-    "算数は「頻出分野のれんしゅう」を毎日5問。",
-  ] };
-}
-
-// ホームのカード
-export function schoolHomeCard() {
-  const next = nextSchool();
-  if (!next) return null;
-  const d = daysUntil(next);
-  return h("button", { class: "school-entry", onclick: () => go("#schools") },
-    h("span", { class: "emoji" }, "🎯"),
-    h("span", { class: "school-entry-main" },
-      h("b", {}, "志望校対策"),
-      h("span", { class: "desc" }, d === 0 ? `今日は ${SCHOOLS[next].name} の入試！` : `次は ${SCHOOLS[next].name} ${dateLabel(next)} まで あと${d}日`)),
-    h("span", { class: "school-chips" }, SCHOOL_KEYS.map((k) => {
-      const dd = daysUntil(k);
-      return h("span", { class: `school-chip ${dd < 0 ? "done" : ""}` }, `${SCHOOLS[k].name.replace(/中等科|中$/, "")} ${dateLabel(k).replace(/\(.\)/, "")}`);
-    })));
-}
-
 // ============ 過去問の得点記録 ============
 
 const SCORE_KEY = "katekyo.kakomon";
@@ -332,15 +285,11 @@ function targetBox(key) {
 
 // ============ 画面：志望校の一覧 ============
 
+// 残りの日数や「この時期にやること」は出さない（不安をあおる・おせっかいになるため。息子の希望）
 export function viewSchools() {
-  const adv = phaseAdvice();
   $app.replaceChildren(
     topbar("🎯 過去問（志望校対策）", "#"),
     h("div", { class: "page" },
-      h("div", { class: "phase-box" },
-        h("b", {}, `📅 ${adv.title}`),
-        h("ul", {}, adv.items.map((t) => h("li", {}, t))),
-        h("div", { class: "muted small" }, "※ 目安です。塾の先生の方針を優先してね")),
       h("div", { class: "school-list" }, SCHOOL_KEYS.map((k) => {
         const s = SCHOOLS[k], d = daysUntil(k), n = getScores().filter((x) => x.school === k).length;
         return h("button", { class: `school-row ${d < 0 ? "done" : ""}`, onclick: () => go(`#school/${k}`) },
@@ -348,9 +297,9 @@ export function viewSchools() {
           h("span", { class: "school-row-main" },
             h("b", {}, `${s.name}`, h("span", { class: "role" }, s.role)),
             h("span", { class: "muted" }, `${dateLabel(k)} ${s.round}　過去問の記録 ${n}回分`)),
-          h("span", { class: "days" }, d > 0 ? h("span", {}, "あと", h("b", {}, String(d)), "日") : d === 0 ? h("b", {}, "今日") : "おわり"));
+          h("span", { class: "chev" }, "›"));
       })),
-      h("p", { class: "muted small", style: "margin-top:14px" }, "出題の特徴は、塾や家庭教師の会社が公開している分析をもとにした目安です。手元の過去問の形を正としてね。")),
+      h("p", { class: "muted small", style: "margin-top:14px" }, "出題の特徴と点数のめやすは、過去問集の分析表と入試結果をもとにしています。")),
   );
 }
 
@@ -359,7 +308,6 @@ export function viewSchools() {
 export function viewSchool(key) {
   const s = SCHOOLS[key];
   if (!s) return go("#schools");
-  const d = daysUntil(key);
 
   const subjectBlock = (sub) => {
     const info = s.subjects[sub];
@@ -379,7 +327,7 @@ export function viewSchool(key) {
     h("div", { class: "page" },
       h("div", { class: "school-head" },
         h("div", {}, h("b", { class: "school-date" }, `${dateLabel(key)} ${s.round}`), h("span", { class: "role" }, s.role)),
-        h("div", { class: "days big" }, d > 0 ? `あと${d}日` : d === 0 ? "今日！" : "おわり")),
+      ),
       h("div", { class: "format-grid" }, s.format.map(([sub, f]) => h("div", {}, h("span", { class: "muted" }, sub), h("b", {}, f)))),
       h("div", { class: "muted small" }, `合計${s.max}点。${s.passNote}`),
       targetBox(key),

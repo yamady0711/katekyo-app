@@ -10,7 +10,7 @@ import { viewKotoba, viewShakaiQuiz, viewSansu, viewRika } from "./tools.js";
 import { overBudget } from "./usage.js";
 import { viewReview, reviewTotal } from "./review.js";
 import { THEMES, THEME_KEYS, currentThemeKey, themeSetting, setThemeSetting, cheer, themeArt } from "./themes.js";
-import { SCHOOLS, viewSchools, viewSchool, schoolOfMode, nextSchool, daysUntil } from "./schools.js";
+import { SCHOOLS, viewSchools, viewSchool, schoolOfMode } from "./schools.js";
 import { graphEl } from "./graph.js";
 import { figureEl } from "./figure.js";
 
@@ -66,7 +66,7 @@ const SOUDAN_EXAMPLES = [
   "歴史の流れを、ざっくり教えて",
   "ケアレスミスを減らすには、どうしたらいい？",
   "勉強のやる気が出ないときは、どうしたらいい？",
-  "入試まであと少し。何を勉強すればいい？",
+  "何から勉強すればいいか、まよってる",
   "テストの点が下がって、ちょっと落ちこんでる",
   "四字熟語を覚えるコツは？",
   "速さの問題で、図のかき方がわからない",
@@ -114,8 +114,6 @@ async function viewHome() {
   const seq = nav.seq;
   const current = await idb.get("current");
   if (isStale(seq)) return;
-  const next = nextSchool();
-  const days = next ? daysUntil(next) : null;
   const n = reviewTotal();
   const card = (hash, cls, emoji, title, desc, extra = null) => h("button", { class: `home-card ${cls}`, onclick: () => go(hash) },
     h("span", { class: "emoji" }, emoji),
@@ -128,8 +126,7 @@ async function viewHome() {
       h("button", { class: "btn small plain", onclick: pickTheme }, themeSetting() === "off" ? "🎨 テーマ：オフ" : "🎨 テーマ")),
     resumeBanner(current, viewHome),
     h("div", { class: "home-cards" },
-      card("#schools", "kakomon", "🎯", "過去問",
-        next ? (days === 0 ? `今日は ${SCHOOLS[next].name} の入試！` : `次は ${SCHOOLS[next].name} まで あと${days}日`) : "志望校の傾向にあわせて練習"),
+      card("#schools", "kakomon", "🎯", "過去問", "志望校の傾向にあわせて練習"),
       card("#soudan", "soudan", "💬", "よろず相談", "勉強のことも、それ以外のことも"),
       card("#study", "study", "✏️", "問題を解く", "写真で聞く・すぐできる練習・ふりかえり",
         n ? h("span", { class: "count-pill", title: "まちがえた問題" }, String(n)) : null)),
