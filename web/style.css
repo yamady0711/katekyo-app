@@ -600,3 +600,7 @@ button.thumb { border: none; padding: 0; }
 .profile-cols b.ok { color: var(--ok); } .profile-cols b.ng { color: var(--bad); }
 .profile-app { font-size: 14px; background: #f7f9ff; border-radius: 10px; padding: 6px 10px; margin: 6px 0 2px; }
 @media (max-width: 520px) { .profile-cols { grid-template-columns: 1fr; } }
+
+.koe-view { background: #f3f7ff; border: 1px solid #d6e2fa; border-radius: 10px; padding: 6px 10px; margin: 4px 0 8px; }
+.koe-view summary { cursor: pointer; font-weight: 700; font-size: 14px; color: #1d4fb0; }
+.koe-view p { font-size: 14px; margin: 6px 0; line-height: 1.7; }
