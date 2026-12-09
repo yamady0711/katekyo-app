@@ -114,6 +114,7 @@ async function viewHome() {
   const records = getRecords();
   const unsorted = records.filter((r) => !subjectOf(r));
   $app.replaceChildren(h("div", { class: "page" },
+    h("div", { class: "version-tag" }, `ver. ${APP_VERSION}`),
     h("div", { class: "home-head" },
       h("div", { class: "logo-wrap" },
         papaImg(),
