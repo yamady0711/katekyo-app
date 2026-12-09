@@ -568,3 +568,4 @@ button.thumb { border: none; padding: 0; }
 .pt-detail ul { margin: 0; padding-left: 1.2em; } .pt-detail li { margin: 3px 0; }
 .pt-guide { display: flex; justify-content: space-between; align-items: center; width: 100%; border: none; border-top: 1px solid var(--line); background: none; padding: 10px 2px 4px; color: var(--blue); font-weight: 700; font-size: 15px; text-align: left; }
 @media (max-width: 520px) { .pt-row summary { grid-template-columns: 1fr auto; } .pt-short { grid-column: 1 / -1; grid-row: 2; } }
+.big-action.kakomon-photo { margin-top: 22px; }

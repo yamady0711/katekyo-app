@@ -380,13 +380,12 @@ export function viewSchool(key) {
       h("div", { class: "muted small" }, `合計${s.max}点`),
       pointsBox(key),
 
-      h("button", { class: "big-action kakomon-photo", onclick: () => startKakomonPhoto(key) },
-        h("span", { class: "emoji" }, "📷"),
-        h("span", {}, h("b", {}, "過去問を写真で聞く"), h("span", { class: "desc" }, "解いた過去問のわからなかった問題を撮ろう。最後に似た問題（類題）も出るよ"))),
-
       h("h2", { class: "section-title" }, "教科ごとの特徴と類題"),
       ...SUBJECT_ORDER.map(subjectBlock),
 
+      h("button", { class: "big-action kakomon-photo", onclick: () => startKakomonPhoto(key) },
+        h("span", { class: "emoji" }, "📷"),
+        h("span", {}, h("b", {}, "過去問を写真で聞く"), h("span", { class: "desc" }, "解いた過去問のわからなかった問題を撮ろう。最後に似た問題（類題）も出るよ"))),
       h("h2", { class: "section-title" }, "過去問の記録（点数）"),
       scoreSection(key)),
   );
